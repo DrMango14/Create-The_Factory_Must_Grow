@@ -144,12 +144,10 @@ public class WindingMachineBlockEntity extends KineticBlockEntity implements IHa
     }
 
     public boolean isWindingIngredient(ItemStack stack) {
-        // This may work?
+        // should it just be the tag? #todo
         return stack.has(TFMGDataComponents.COIL_TURNS)
                 || stack.has(TFMGDataComponents.SPOOL_AMOUNT)
-                || stack.is(TFMGItems.ELECTROMAGNETIC_COIL)
-                || stack.is(TFMGBlocks.LARGE_COIL.asItem())
-                || stack.is(TFMGBlocks.RESISTOR.asItem());
+                || stack.is(TFMGTags.Items.WINDABLE.tag);
     }
 
     protected void depleteSpool() {
