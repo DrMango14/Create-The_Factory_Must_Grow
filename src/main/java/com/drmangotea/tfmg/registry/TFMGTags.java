@@ -106,6 +106,7 @@ public class TFMGTags {
         STORAGE_BLOCKS_LITHIUM(COMMON, "storage_blocks/lithium"),
         STORAGE_BLOCKS_PLASTIC(COMMON, "storage_blocks/plastic"),
         STORAGE_BLOCKS_RAW_LITHIUM(COMMON, "storage_blocks/raw_lithium"),
+		WINDABLE,
         WIRES(COMMON),
         WIRES_ALUMINUM(COMMON, "wires/aluminum"),
         WIRES_CONSTANTAN(COMMON, "wires/constantan"),

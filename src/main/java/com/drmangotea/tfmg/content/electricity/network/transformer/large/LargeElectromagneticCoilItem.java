@@ -9,8 +9,12 @@ package com.drmangotea.tfmg.content.electricity.network.transformer.large;
 
 
 import com.drmangotea.tfmg.base.lang.TFMGLang;
+import com.drmangotea.tfmg.content.machinery.misc.winding_machine.SpoolItem;
+import com.drmangotea.tfmg.content.machinery.misc.winding_machine.WindableItem;
 import com.drmangotea.tfmg.registry.TFMGDataComponents;
+import com.drmangotea.tfmg.registry.TFMGItems;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +27,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
 @ParametersAreNonnullByDefault
-public class LargeElectromagneticCoilItem extends BlockItem {
+public class LargeElectromagneticCoilItem extends BlockItem implements WindableItem {
     public LargeElectromagneticCoilItem(Block block, Properties properties) {
         super(block, properties);
     }
@@ -31,12 +35,22 @@ public class LargeElectromagneticCoilItem extends BlockItem {
     @Override
     @OnlyIn(Dist.CLIENT)
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        String text = TFMGLang.translateDirect("tooltip.coils").getString();
-
-        tooltip.add(TFMGLang.text(text+stack.getOrDefault(TFMGDataComponents.COIL_TURNS,0)).component().withStyle(ChatFormatting.GREEN)
-
-        );
+        tooltip.add(
+			TFMGLang.translateDirect("tooltip.coils")
+				.append(stack.getOrDefault(TFMGDataComponents.COIL_TURNS,0).toString())
+				.withStyle(ChatFormatting.GREEN)
+		);
         super.appendHoverText(stack, context, tooltip, flag);
     }
+	
+	@Override
+	public SpoolItem getSpool() {
+		return TFMGItems.COPPER_SPOOL.get();
+	}
+	
+	@Override
+	public DataComponentType<Integer> getComponent() {
+		return TFMGDataComponents.COIL_TURNS;
+	}
 
 }

@@ -8,8 +8,12 @@
 package com.drmangotea.tfmg.content.electricity.utilities.resistor;
 
 import com.drmangotea.tfmg.base.lang.TFMGLang;
+import com.drmangotea.tfmg.content.machinery.misc.winding_machine.SpoolItem;
+import com.drmangotea.tfmg.content.machinery.misc.winding_machine.WindableItem;
 import com.drmangotea.tfmg.registry.TFMGDataComponents;
+import com.drmangotea.tfmg.registry.TFMGItems;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +26,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
 @ParametersAreNonnullByDefault
-public class ResistorBlockItem extends BlockItem {
+public class ResistorBlockItem extends BlockItem implements WindableItem {
     public ResistorBlockItem(Block b, Properties p) {
         super(b, p);
     }
@@ -36,4 +40,14 @@ public class ResistorBlockItem extends BlockItem {
         );
         super.appendHoverText(stack, context, tooltip, flag);
     }
+	
+	@Override
+	public SpoolItem getSpool() {
+		return TFMGItems.CONSTANTAN_SPOOL.get();
+	}
+	
+	@Override
+	public DataComponentType<Integer> getComponent() {
+		return TFMGDataComponents.RESISTANCE;
+	}
 }

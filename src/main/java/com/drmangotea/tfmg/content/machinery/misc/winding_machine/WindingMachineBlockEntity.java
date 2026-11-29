@@ -279,13 +279,10 @@ public class WindingMachineBlockEntity extends KineticBlockEntity implements IHa
 
         SpoolItem specialRecipeSpool = null;
         DataComponentType<Integer> specialRecipeComponent = null;
-        if (input.is(TFMGItems.ELECTROMAGNETIC_COIL.get()) || input.is(TFMGBlocks.LARGE_COIL.get().asItem())) {
-            specialRecipeSpool = TFMGItems.COPPER_SPOOL.get();
-            specialRecipeComponent = TFMGDataComponents.COIL_TURNS;
-        } else if (input.is(TFMGBlocks.RESISTOR.asItem())) {
-            specialRecipeSpool = TFMGItems.CONSTANTAN_SPOOL.get();
-            specialRecipeComponent = TFMGDataComponents.RESISTANCE;
-        }
+		if (input.is(TFMGTags.Items.WINDABLE.tag) && input.getItem() instanceof WindableItem i) {
+			specialRecipeSpool = i.getSpool();
+			specialRecipeComponent = i.getComponent();
+		}
         
         if (specialRecipeSpool != null && getSpool().is(specialRecipeSpool)) {
             int amount = input.getOrDefault(specialRecipeComponent, 0);

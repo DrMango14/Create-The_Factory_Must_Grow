@@ -1002,6 +1002,7 @@ public class TFMGBlocks {
                     .addLayer(() -> RenderType::cutoutMipped)
                     .blockstate(BlockStateGen.directionalBlockProvider(true))
                     .item(ResistorBlockItem::new)
+					.tag(Items.WINDABLE.tag)
                     .transform(customItemModel())
                     .register();
     public static final BlockEntry<CopycatCableBlock> COPYCAT_CABLE_BLOCK =
@@ -1414,6 +1415,7 @@ public class TFMGBlocks {
                     .blockstate((ctx, prov) -> prov.simpleBlock(ctx.getEntry(), AssetLookup.partialBaseModel(ctx, prov)))
                     .properties(BlockBehaviour.Properties::noOcclusion)
                     .item(LargeElectromagneticCoilItem::new)
+					.tag(Items.WINDABLE.tag)
                     .transform(customItemModel())
                     .register();
 
