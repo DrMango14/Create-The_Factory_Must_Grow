@@ -9,7 +9,7 @@ plugins {
     id("java-library")
     id("maven-publish")
     id("idea")
-    id("net.neoforged.moddev") version "2.0.148"
+    id("net.neoforged.moddev") version "2.0.149"
 }
 
 val modID : String = project.property("mod_id").toString()
