@@ -15,6 +15,7 @@ import com.drmangotea.tfmg.config.TFMGConfigs;
 import com.drmangotea.tfmg.content.engines.types.AbstractSmallEngineBlockEntity;
 import com.drmangotea.tfmg.content.engines.types.EngineType;
 import com.drmangotea.tfmg.content.engines.types.turbine_engine.TurbineEngineBlockEntity;
+import com.drmangotea.tfmg.content.engines.upgrades.base.EngineGenerator;
 import com.drmangotea.tfmg.registry.*;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.AllSoundEvents;
@@ -393,6 +394,10 @@ public class RegularEngineBlockEntity extends AbstractSmallEngineBlockEntity {
             TFMGTexts.Engine.coolingFluid(coolingFluid).forGoggles(tooltip);
         }
         TFMGUtils.createFluidTooltip(tooltip, fluidCapability);
+		
+		//don't display electricity without a generator attached
+		if (upgrade.isPresent() && upgrade.get() instanceof EngineGenerator)
+			makeMultimeterTooltip(tooltip, isPlayerSneaking);
 
         return true;
     }
