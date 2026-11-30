@@ -1,8 +1,12 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.engines.types;
 
-import com.drmangotea.tfmg.base.TFMGUtils;
-import com.drmangotea.tfmg.base.lang.TFMGLang;
-import com.drmangotea.tfmg.base.lang.TFMGTexts;
 import com.drmangotea.tfmg.config.TFMGConfigs;
 import com.drmangotea.tfmg.content.electricity.ElectricalProperties;
 import com.drmangotea.tfmg.content.electricity.IElectric;
@@ -17,6 +21,7 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.foundation.fluid.CombinedTankWrapper;
 import com.simibubi.create.foundation.item.ItemHelper;
 import com.simibubi.create.foundation.item.SmartInventory;
+import com.simibubi.create.infrastructure.config.AllConfigs;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -210,8 +215,11 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
 
     @Override
     public float calculateAddedStressCapacity() {
-        float stress = (int)(super.calculateAddedStressCapacity() + (torque))*(TFMGConfigs.common().machines.enginePower.getF() /100)*(Math.max(1,engines.size()))*0.7f;
-        return hasTwoShafts() ? stress / 2 : stress;
+		if (!isController()) return getControllerBE().calculateAddedStressCapacity();
+		return (super.calculateAddedStressCapacity() + torque)
+			*(TFMGConfigs.common().machines.enginePower.getF() /100)
+			*(1 + engineLength()) * 0.7f
+			*(hasTwoShafts() ? 0.5f : 1);
     }
 
     public boolean hasTwoShafts() {
@@ -333,26 +341,25 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
                 be.updateRotation();
             return;
         }
+		List<BlockPos> allEngines = getAllEngines();
+		if (!canWork()) {
+			allEngines.forEach(pos -> {
+				if (level == null) return;
+				if (level.getBlockEntity(pos) instanceof AbstractEngineBlockEntity be) {
+					be.rpm = 0;
+					be.torque = 0;
+					be.updateGeneratedRotation();
+				}
+			});
+			return;
+		}
 
         if (fuelTank.isEmpty()) {
             rpm = 0;
             torque = 0;
         }
 
-        List<BlockPos> allEngines = new ArrayList<>(engines);
-        allEngines.add(controller);
         if (validFuels().test(fuelTank.getFluid())) {
-            if (!canWork()) {
-                allEngines.forEach(pos -> {
-                    if (level == null) return;
-                    if (level.getBlockEntity(pos) instanceof AbstractEngineBlockEntity be) {
-                        be.rpm = 0;
-                        be.torque = 0;
-                        be.updateGeneratedRotation();
-                    }
-                });
-                return;
-            }
             allEngines.forEach(pos -> {
                 if (level == null) return;
                 if (level.getBlockEntity(pos) instanceof AbstractEngineBlockEntity be) {
@@ -363,8 +370,8 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
             });
             return;
         }
-        updateGeneratedRotation();
-        getAllEngines().forEach(pos -> {
+		
+		allEngines.forEach(pos -> {
             if (level == null) return;
             if (level.getBlockEntity(pos) instanceof AbstractEngineBlockEntity be) {
                 be.updateGeneratedRotation();
@@ -391,14 +398,14 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
             speed = rpm / 15;
             if (reverse)
                 speed = speed * -1;
-            return convertToDirection(Math.min((int) speed, 256), getBlockState().getValue(HORIZONTAL_FACING));
+            return convertToDirection(Math.min((int) speed, AllConfigs.server().kinetics.maxRotationSpeed.get()), getBlockState().getValue(HORIZONTAL_FACING));
         }
         return 0;
     }
 
     @Override
     public void tankUpdated(FluidStack stack, boolean fuel) {
-        if (stack.getFluid().isSame(TFMGFluids.CARBON_DIOXIDE.get()) && stack.getAmount() >= exhaustTank.getSpace())
+        if (FluidStack.isSameFluid(stack, exhaustTank.getFluid()) && stack.getAmount() >= exhaustTank.getSpace())
             updateRotation();
         super.tankUpdated(stack, fuel);
     }
@@ -527,30 +534,6 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
         if (engineNumber == 0)
             controller = getBlockPos();
         return controller.equals(getBlockPos());
-    }
-
-    @Override
-    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        if (controller == getBlockPos())
-            TFMGTexts.header("engine_controller").forGoggles(tooltip);
-        TFMGTexts.Engine.speedEfficiency(getSpeedEfficiency()).forGoggles(tooltip);
-        TFMGTexts.Engine.efficiency(efficiencyModifier()).forGoggles(tooltip);
-        TFMGTexts.Engine.fuelConsumption(getFuelConsumption()).forGoggles(tooltip);
-        TFMGTexts.Engine.rpm(rpm).forGoggles(tooltip);
-        TFMGTexts.Engine.length(engineLength()).forGoggles(tooltip);
-        TFMGTexts.Engine.torque(torque).forGoggles(tooltip);
-        TFMGTexts.Engine.signal((int) (highestSignal*15)).forGoggles(tooltip);
-        TFMGLang.number(engineNumber).style(ChatFormatting.DARK_GREEN).forGoggles(tooltip);
-        if (isController() && !nextComponent().isEmpty())
-            TFMGLang.text(nextComponent().getItems()[0].getDisplayName().getString()).forGoggles(tooltip);
-
-        TFMGUtils.createFluidTooltip(tooltip, fluidCapability);
-		
-		//don't display electricity without a generator attached
-		if (upgrade.isPresent() && upgrade.get() instanceof EngineGenerator)
-			makeMultimeterTooltip(tooltip, isPlayerSneaking);
-
-        return true;
     }
 
     public List<BlockPos> getAllEngines() {

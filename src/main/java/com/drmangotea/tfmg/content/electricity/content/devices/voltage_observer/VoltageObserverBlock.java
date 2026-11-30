@@ -1,5 +1,11 @@
-package com.drmangotea.tfmg.content.electricity.content.devices.voltage_observer;
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
 
+package com.drmangotea.tfmg.content.electricity.content.devices.voltage_observer;
 
 import com.drmangotea.tfmg.content.electricity.content.devices.base.DirectionalResistiveLoadBlock;
 import com.drmangotea.tfmg.registry.TFMGBlockEntities;

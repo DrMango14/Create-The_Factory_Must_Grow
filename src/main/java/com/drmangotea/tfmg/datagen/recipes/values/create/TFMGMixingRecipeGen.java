@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.datagen.recipes.values.create;
 
 import com.drmangotea.tfmg.TFMG;
@@ -136,7 +143,6 @@ public class TFMGMixingRecipeGen extends MixingRecipeGen {
 	);
 
 	//Overriding CBC recipes
-	//TODO: find & override CBC cast iron recipe
 	GeneratedRecipe
 		ALLOY_NETHERSTEEL_CAST_IRON = overrideOther(cbcLoc("alloy_nethersteel_cast_iron")),
 		ALLOY_NETHERSTEEL_STEEL = overrideOther(cbcLoc("alloy_nethersteel_steel")),

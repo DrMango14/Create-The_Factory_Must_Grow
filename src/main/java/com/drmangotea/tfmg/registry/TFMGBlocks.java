@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.registry;
 
 import com.drmangotea.tfmg.TFMG;
@@ -1420,6 +1427,7 @@ public class TFMGBlocks {
                     .blockstate((ctx, prov) -> prov.simpleBlock(ctx.getEntry(), AssetLookup.partialBaseModel(ctx, prov)))
                     .properties(BlockBehaviour.Properties::noOcclusion)
                     .item(LargeElectromagneticCoilItem::new)
+					.tag(Items.WINDABLE.tag)
                     .transform(customItemModel())
                     .register();
 

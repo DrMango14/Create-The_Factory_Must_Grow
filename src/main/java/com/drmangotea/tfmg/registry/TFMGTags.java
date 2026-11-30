@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.registry;
 
 import com.drmangotea.tfmg.TFMG;
@@ -99,6 +106,7 @@ public class TFMGTags {
         STORAGE_BLOCKS_LITHIUM(COMMON, "storage_blocks/lithium"),
         STORAGE_BLOCKS_PLASTIC(COMMON, "storage_blocks/plastic"),
         STORAGE_BLOCKS_RAW_LITHIUM(COMMON, "storage_blocks/raw_lithium"),
+		WINDABLE,
         WIRES(COMMON),
         WIRES_ALUMINUM(COMMON, "wires/aluminum"),
         WIRES_CONSTANTAN(COMMON, "wires/constantan"),

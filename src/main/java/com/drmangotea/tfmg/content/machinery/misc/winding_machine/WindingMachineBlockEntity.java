@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.machinery.misc.winding_machine;
 
 import com.drmangotea.tfmg.base.annotation.NothingNullByDefault;
@@ -137,12 +144,10 @@ public class WindingMachineBlockEntity extends KineticBlockEntity implements IHa
     }
 
     public boolean isWindingIngredient(ItemStack stack) {
-        // This may work?
+        // should it just be the tag? #todo
         return stack.has(TFMGDataComponents.COIL_TURNS)
                 || stack.has(TFMGDataComponents.SPOOL_AMOUNT)
-                || stack.is(TFMGItems.ELECTROMAGNETIC_COIL)
-                || stack.is(TFMGBlocks.LARGE_COIL.asItem())
-                || stack.is(TFMGBlocks.RESISTOR.asItem());
+                || stack.is(TFMGTags.Items.WINDABLE.tag);
     }
 
     protected void depleteSpool() {
@@ -272,13 +277,10 @@ public class WindingMachineBlockEntity extends KineticBlockEntity implements IHa
 
         SpoolItem specialRecipeSpool = null;
         DataComponentType<Integer> specialRecipeComponent = null;
-        if (input.is(TFMGItems.ELECTROMAGNETIC_COIL.get()) || input.is(TFMGBlocks.LARGE_COIL.get().asItem())) {
-            specialRecipeSpool = TFMGItems.COPPER_SPOOL.get();
-            specialRecipeComponent = TFMGDataComponents.COIL_TURNS;
-        } else if (input.is(TFMGBlocks.RESISTOR.asItem())) {
-            specialRecipeSpool = TFMGItems.CONSTANTAN_SPOOL.get();
-            specialRecipeComponent = TFMGDataComponents.RESISTANCE;
-        }
+		if (input.is(TFMGTags.Items.WINDABLE.tag) && input.getItem() instanceof WindableItem i) {
+			specialRecipeSpool = i.getSpool();
+			specialRecipeComponent = i.getComponent();
+		}
         
         if (specialRecipeSpool != null && getSpool().is(specialRecipeSpool)) {
             int amount = input.getOrDefault(specialRecipeComponent, 0);

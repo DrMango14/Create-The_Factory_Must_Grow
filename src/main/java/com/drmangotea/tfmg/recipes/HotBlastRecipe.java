@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.recipes;
 
 import com.drmangotea.tfmg.recipes.input.HotBlastRecipeInput;
@@ -55,6 +62,6 @@ public class HotBlastRecipe extends StandardProcessingRecipe<HotBlastRecipeInput
     public boolean matches(HotBlastRecipeInput input, Level worldIn) {
         if (input.isEmpty())
             return false;
-        return getPrimaryIngredient().test(input.air) && getSecondaryIngredient().test(input.fuel);
+        return getPrimaryIngredient().test(input.air()) && getSecondaryIngredient().test(input.fuel());
     }
 }

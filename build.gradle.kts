@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 plugins {
     id("java-library")
     id("maven-publish")
@@ -111,8 +118,8 @@ repositories {
     maven("https://api.modrinth.com/maven")
     maven("https://dl.cloudsmith.io/public/wolfieboy09/liquid-fuel-reburned/maven/")
     maven {
-        name = "Krystals Releases Maven"
-        url = uri("https://krystalsmaven.oreostack.uk/releases") // Rutile
+        name = "Metallurgists' Maven"
+        url = uri("https://maven.metallurgists.dev/releases") // Rutile
     }
     maven {
         name = "DevAuth Maven"
@@ -214,16 +221,16 @@ publishing {
     }
     repositories {
         maven {
-            name = "krystal-maven"
-            url = uri("https://krystalsmaven.oreostack.uk/${findProperty("krystalRepository") ?: "releases"}")
+            name = "metallurgists-maven"
+            url = uri("https://maven.metallurgists.dev/${findProperty("krystalRepository") ?: "releases"}")
             credentials {
                 username = "${findProperty("krystalMavenUser") ?: System.getenv("KRYSTAL_MAVEN_USER")}"
                 password = "${findProperty("krystalMavenToken") ?: System.getenv("KRYSTAL_MAVEN_PASSWORD")}"
             }
         }
         maven {
-            name = "krystal-snapshot-maven"
-            url = uri("https://krystalsmaven.oreostack.uk/snapshots")
+            name = "metallurgists-snapshot-maven"
+            url = uri("https://maven.metallurgists.dev/snapshots")
             credentials {
                 username = "${findProperty("krystalMavenUser") ?: System.getenv("KRYSTAL_MAVEN_USER")}"
                 password = "${findProperty("krystalMavenToken") ?: System.getenv("KRYSTAL_MAVEN_PASSWORD")}"
