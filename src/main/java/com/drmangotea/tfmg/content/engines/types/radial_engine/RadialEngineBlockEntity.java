@@ -34,7 +34,7 @@ public class RadialEngineBlockEntity extends RegularEngineBlockEntity {
 
     @Override
     public boolean hasTwoShafts() {
-        return engineLength()>1;
+        return engineLength()>0;
     }
 
     @Override
