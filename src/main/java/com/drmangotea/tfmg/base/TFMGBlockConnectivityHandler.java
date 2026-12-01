@@ -268,7 +268,7 @@ public class TFMGBlockConnectivityHandler {
 		if (controller instanceof IMultiBlockEntityContainer.Fluid ifluidBE && ifluidBE.hasTank()) {
 			toDistribute = ifluidBE.getFluid(0);
 			maxCapacity = ifluidBE.getTankSize(0);
-			if (!toDistribute.isEmpty() && !be.isRemoved())
+			if (!toDistribute.isEmpty() && !controller.isRemoved())
 				toDistribute.shrink(maxCapacity);
 			ifluidBE.setTankSize(0, 1);
 		} else {
