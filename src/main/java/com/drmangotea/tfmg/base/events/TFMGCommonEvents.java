@@ -59,7 +59,6 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings("unused")
@@ -81,10 +80,10 @@ public class TFMGCommonEvents {
     public static void dataReload(OnDatapackSyncEvent event) {
         FlamethrowerFuelType.typeCache.clear();
         EngineFuelType.typeCache.clear();
-        List<Holder<EngineFuelType>> fuels = new ArrayList<>();
-        for (var holder : event.getPlayerList().getServer().registryAccess().registryOrThrow(TFMGRegistries.ENGINE_FUEL_TYPE).asHolderIdMap()) {
-            fuels.add(holder);
-        }
+        List<Holder<EngineFuelType>> fuels = event.getPlayerList().getServer().registryAccess()
+			.registryOrThrow(TFMGRegistries.ENGINE_FUEL_TYPE)
+			.holders().map(p -> (Holder<EngineFuelType>) p)
+			.toList();
         CatnipServices.NETWORK.sendToClients(event.getRelevantPlayers().toList(), new EngineFuelsRecipe.SyncPacket(fuels));
     }
 

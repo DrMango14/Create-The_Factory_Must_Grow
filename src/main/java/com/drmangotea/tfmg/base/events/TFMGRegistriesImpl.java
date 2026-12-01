@@ -16,6 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import org.jetbrains.annotations.ApiStatus;
 
+@SuppressWarnings("unused")
 @EventBusSubscriber
 public class TFMGRegistriesImpl {
     @ApiStatus.Internal
