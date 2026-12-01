@@ -140,13 +140,13 @@ public class TFMGCommonEvents {
     @SubscribeEvent
     public static void levelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel serverLevel)) return;
+		if (TFMGConfigs.common().worldGen.infiniteDeposits.get()) return;
 		
 		try {
 			for (ChunkHolder chunkHolder : ((ChunkMapAccessor) serverLevel.getChunkSource().chunkMap).getVisibleChunkMap().values()) {
 				LevelChunk chunk = chunkHolder.getTickingChunk();
-				if (chunk != null && !TFMGConfigs.common().worldGen.infiniteDeposits.get() &&
-					chunk.hasData(TFMGDataAttachments.FLUID_RESERVOIR)
-				) {
+				if (chunk == null) continue;
+				if (chunk.hasData(TFMGDataAttachments.FLUID_RESERVOIR)) {
 					FluidReservoir reservoir = chunk.getData(TFMGDataAttachments.FLUID_RESERVOIR);
 					if (reservoir.isEmpty()) {
 						reservoir.removeEmptyDeposits(serverLevel);
