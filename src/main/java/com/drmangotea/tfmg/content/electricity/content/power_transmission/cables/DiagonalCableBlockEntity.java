@@ -1,8 +1,6 @@
-package com.drmangotea.tfmg.content.electricity;
+package com.drmangotea.tfmg.content.electricity.content.power_transmission.cables;
 
 
-import com.drmangotea.tfmg.content.electricity.content.power_transmission.cables.AbstractCableBlockEntity;
-import com.drmangotea.tfmg.content.electricity.content.power_transmission.cables.CableProperties;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,8 +10,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.drmangotea.tfmg.content.electricity.DiagonalCableBlock.FACING_PRIMARY;
-import static com.drmangotea.tfmg.content.electricity.DiagonalCableBlock.FACING_SECONDARY;
+import static com.drmangotea.tfmg.content.electricity.content.power_transmission.cables.DiagonalCableBlock.FACING_PRIMARY;
+import static com.drmangotea.tfmg.content.electricity.content.power_transmission.cables.DiagonalCableBlock.FACING_SECONDARY;
 
 public class DiagonalCableBlockEntity extends AbstractCableBlockEntity {
     public DiagonalCableBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {

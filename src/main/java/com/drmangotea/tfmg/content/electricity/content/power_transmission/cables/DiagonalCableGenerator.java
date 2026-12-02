@@ -5,7 +5,7 @@
  * Full license: https://metallurgists.dev/about-us/licence
  */
 
-package com.drmangotea.tfmg.content.electricity;
+package com.drmangotea.tfmg.content.electricity.content.power_transmission.cables;
 
 import com.simibubi.create.foundation.data.SpecialBlockStateGen;
 import com.tterrag.registrate.providers.DataGenContext;
@@ -15,8 +15,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 
-import static com.drmangotea.tfmg.content.electricity.DiagonalCableBlock.FACING_PRIMARY;
-import static com.drmangotea.tfmg.content.electricity.DiagonalCableBlock.FACING_SECONDARY;
+import static com.drmangotea.tfmg.content.electricity.content.power_transmission.cables.DiagonalCableBlock.FACING_PRIMARY;
+import static com.drmangotea.tfmg.content.electricity.content.power_transmission.cables.DiagonalCableBlock.FACING_SECONDARY;
 import static com.simibubi.create.foundation.data.AssetLookup.partialBaseModel;
 
 public class DiagonalCableGenerator extends SpecialBlockStateGen {

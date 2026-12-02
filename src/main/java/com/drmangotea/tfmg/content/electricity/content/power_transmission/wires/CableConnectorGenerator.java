@@ -5,10 +5,9 @@
  * Full license: https://metallurgists.dev/about-us/licence
  */
 
-package com.drmangotea.tfmg.content.electricity;
+package com.drmangotea.tfmg.content.electricity.content.power_transmission.wires;
 
 import com.drmangotea.tfmg.base.blocks.WallMountBlock;
-import com.drmangotea.tfmg.content.electricity.content.power_transmission.wires.RealConnectorBlock;
 import com.simibubi.create.foundation.data.AssetLookup;
 import com.simibubi.create.foundation.data.SpecialBlockStateGen;
 import com.tterrag.registrate.providers.DataGenContext;
