@@ -30,6 +30,10 @@ import java.util.*;
 import java.util.stream.Stream;
 
 public record EngineFuelType(HolderSet<Fluid> fluids, float speed, float efficiency, float torque, Fluid exhaust, float exhaustMultiplier) {
+    public EngineFuelType(HolderSet<Fluid> fluids, float speed, float efficiency, float torque, Fluid exhaust) {
+        this(fluids, speed, efficiency, torque, exhaust, 1);
+    }
+
     public static final Map<Fluid, Optional<EngineFuelType>> typeCache = new HashMap<>();
 
     public static final Codec<EngineFuelType> CODEC = RecordCodecBuilder.create(i -> i.group(
