@@ -118,5 +118,5 @@
   "block.tfmg.cable_connector.input_mode.true": "Yes",
   "block.tfmg.cable_connector.input_mode.false": "No",
   "block.tfmg.engine.tooltip.upgrades": "Upgrades:",
-  "tfmg.jei.engine_fuels.exhaustmultiplier": "Output Mult.: Consumption * %1$s"
+  "tfmg.jei.engine_fuels.exhaustmultiplier": "Production Multiplier: %1$s"
 }
