@@ -374,7 +374,7 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
             allEngines.forEach(pos -> {
                 if (level == null) return;
                 if (level.getBlockEntity(pos) instanceof AbstractEngineBlockEntity be) {
-                    be.rpm = 4000 * speedModifier() * highestSignal;
+                    be.rpm = 256 * speedModifier() * highestSignal;
                     be.torque = 15 * torqueModifier() * highestSignal;
                     be.updateGeneratedRotation();
                 }
@@ -399,20 +399,18 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
     public float getGeneratedSpeed() {
         if (!canGenerateSpeed())
             return 0;
-        float speed;
-
-        if (hasLevel()) {
-            if (getControllerBE().fuelTank.isEmpty())
-                return 0;
-            if (!getControllerBE().canWork())
-                return 0;
-            speed = rpm / 15;
-            if (reverse)
-                speed = speed * -1;
-            return convertToDirection(Math.min((int) speed, AllConfigs.server().kinetics.maxRotationSpeed.get()), getBlockState().getValue(HORIZONTAL_FACING));
-        }
-        return 0;
-    }
+		if (level == null)
+			return 0;
+		if (getControllerBE().fuelTank.isEmpty())
+			return 0;
+		if (!getControllerBE().canWork())
+			return 0;
+		
+		return convertToDirection(
+			Math.min(rpm, AllConfigs.server().kinetics.maxRotationSpeed.get()),
+			getBlockState().getValue(HORIZONTAL_FACING)
+		);
+	}
 
     @Override
     public void tankUpdated(FluidStack stack, boolean fuel) {

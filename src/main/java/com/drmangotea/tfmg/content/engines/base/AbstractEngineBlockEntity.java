@@ -46,8 +46,6 @@ public abstract class AbstractEngineBlockEntity extends GeneratingKineticBlockEn
     //
     public float rpm = 0;
     //
-    public boolean reverse = false;
-    //
     public float highestSignal;
     public int signal;
     //
@@ -159,9 +157,8 @@ public abstract class AbstractEngineBlockEntity extends GeneratingKineticBlockEn
     }
 
     public float getSpeedEfficiency() {
-        if (rpm >= 6000)
-            return 1;
-		return 2f / (1f + (rpm / 6250));
+        if (rpm >= 400) return 1;
+		return 2f / (1f + (rpm / 400));
     }
 
     public abstract Predicate<FluidStack> validFuels();
@@ -213,12 +210,6 @@ public abstract class AbstractEngineBlockEntity extends GeneratingKineticBlockEn
         return TFMGConfigs.common().machines.engineMaxLength.get();
     }
 
-    public void changeDirection() {
-        playInsertionSound();
-        reverse = !reverse;
-        updateRotation();
-    }
-
     public void dropItem(ItemStack stack) {
         if (level == null) return;
         Vec3 dropVec = VecHelper.getCenterOf(worldPosition).add(0, 0.3f, 0);
@@ -243,7 +234,6 @@ public abstract class AbstractEngineBlockEntity extends GeneratingKineticBlockEn
     @Override
     protected void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(compound, registries, clientPacket);
-        reverse = compound.getBoolean("Reverse");
         signal = compound.getInt("Signal") + 1;
         fuelTank.readFromNBT(registries, compound.getCompound("FuelTank"));
         exhaustTank.readFromNBT(registries, compound.getCompound("ExhaustTank"));
@@ -264,7 +254,6 @@ public abstract class AbstractEngineBlockEntity extends GeneratingKineticBlockEn
     protected void write(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(compound, registries, clientPacket);
 
-        compound.putBoolean("Reverse", reverse);
         compound.putInt("Signal", signal);
         compound.put("FuelTank", fuelTank.writeToNBT(registries, new CompoundTag()));
         compound.put("ExhaustTank", exhaustTank.writeToNBT(registries, new CompoundTag()));

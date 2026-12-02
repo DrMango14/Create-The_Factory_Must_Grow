@@ -279,7 +279,7 @@ public class RegularEngineBlockEntity extends AbstractSmallEngineBlockEntity {
         if(!isController())
             return;
 
-        if(soundTimer>1/Math.min(6000,(rpm*0.0002)*pistonInventory.getSlots())) {
+        if(soundTimer>1/Math.min(400,(rpm/320)*pistonInventory.getSlots())) {
             if (level == null) return;
             soundTimer = 0;
             float randomPitch = (level.getRandom().nextFloat()-.5f)*0.05f;
