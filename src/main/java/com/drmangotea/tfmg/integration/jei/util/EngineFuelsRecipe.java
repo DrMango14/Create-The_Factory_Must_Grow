@@ -67,6 +67,7 @@ public record EngineFuelsRecipe(ResourceLocation id, EngineFuelType type) {
         builder.addOutputSlot(63, 33).setBackground(getBackground(), -1, -1)
                 .addFluidStack(type().exhaust())
                 .setFluidRenderer(1000, false, 16, 16)
+                .addRichTooltipCallback((slotView, tooltip) -> tooltip.add(TFMGLang.translate("jei.engine_fuels.exhaustmultiplier", TFMGTexts.DECIMAL_FORMAT.format(type.exhaustMultiplier())).component()))
                 .addRichTooltipCallback(new TooltipCallback(id));
     }
 

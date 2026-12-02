@@ -255,7 +255,18 @@ public class LargeEngineBlockEntity extends AbstractEngineBlockEntity {
         if (isSimpleEngine())
             return (int) shaft.getGeneratedSpeed()/10;
 		
+        //I don't think returning something lower than 1 will be a issue here
 		return (int) shaft.getGeneratedSpeed()/40;
+    }
+
+    @Override
+    public int getExhaustMultiplier() {
+		PoweredShaftBlockEntity shaft = getShaft();
+        if (shaft == null) return 0;
+
+        float exhaustAmount = getFuelConsumption() * exhaustMultiplier();
+
+        return (int) Math.max(1, exhaustAmount);
     }
 
     @Override

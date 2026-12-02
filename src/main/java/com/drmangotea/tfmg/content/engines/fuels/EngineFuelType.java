@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 import java.util.stream.Stream;
 
-public record EngineFuelType(HolderSet<Fluid> fluids, float speed, float efficiency, float torque, Fluid exhaust) {
+public record EngineFuelType(HolderSet<Fluid> fluids, float speed, float efficiency, float torque, Fluid exhaust, float exhaustMultiplier) {
     public static final Map<Fluid, Optional<EngineFuelType>> typeCache = new HashMap<>();
 
     public static final Codec<EngineFuelType> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -40,7 +40,8 @@ public record EngineFuelType(HolderSet<Fluid> fluids, float speed, float efficie
 		BuiltInRegistries.FLUID.byNameCodec().optionalFieldOf("exhaust").xmap(
 			o -> o.orElseGet(TFMGFluids.CARBON_DIOXIDE::getSource),
 			Optional::of //default should be printed anyway
-		).forGetter(EngineFuelType::exhaust)
+		).forGetter(EngineFuelType::exhaust),
+        Codec.FLOAT.optionalFieldOf("exhaustMultiplier", 1f).forGetter(EngineFuelType::exhaustMultiplier)
     ).apply(i, EngineFuelType::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EngineFuelType> STREAM_CODEC = StreamCodec.composite(
@@ -49,6 +50,7 @@ public record EngineFuelType(HolderSet<Fluid> fluids, float speed, float efficie
             ByteBufCodecs.FLOAT, EngineFuelType::efficiency,
             ByteBufCodecs.FLOAT, EngineFuelType::torque,
             ByteBufCodecs.registry(Registries.FLUID), EngineFuelType::exhaust,
+            ByteBufCodecs.FLOAT, EngineFuelType::exhaustMultiplier,
             EngineFuelType::new
     );
 
@@ -100,6 +102,7 @@ public record EngineFuelType(HolderSet<Fluid> fluids, float speed, float efficie
         private float efficiency = 1f;
         private float torque = 1f;
 		private Fluid exhaust = TFMGFluids.CARBON_DIOXIDE.getSource();
+        private float exhaustMultiplier = 1f;
 
         @ApiStatus.Internal
         public Builder() {
@@ -137,14 +140,19 @@ public record EngineFuelType(HolderSet<Fluid> fluids, float speed, float efficie
 			return this;
 		}
 
+        public Builder exhaustMultiplier(float exhaustMultiplier) {
+			this.exhaustMultiplier = exhaustMultiplier;
+			return this;
+		}
+
         public EngineFuelType build() {
-            return new EngineFuelType(this.fluids, speed, efficiency, torque, exhaust);
+            return new EngineFuelType(this.fluids, speed, efficiency, torque, exhaust, exhaustMultiplier);
         }
     }
 
     @Override
     public int hashCode() {
-        return fluids().hashCode() + exhaust().hashCode() + Float.hashCode(speed()) + Float.hashCode(efficiency()) + Float.hashCode(torque());
+        return fluids().hashCode() + exhaust().hashCode() + Float.hashCode(exhaustMultiplier())  + Float.hashCode(speed()) + Float.hashCode(efficiency()) + Float.hashCode(torque());
     }
 
     @Override
@@ -154,6 +162,7 @@ public record EngineFuelType(HolderSet<Fluid> fluids, float speed, float efficie
                 .map(h -> h.unwrapKey().map(k -> k.location().toString()).orElse("unregistered"))
                 .reduce((a, b) -> a + ", " + b).orElse("")
                 + "], exhaust="
+                + ", exhaustMultiplier=" + this.exhaustMultiplier
                 + BuiltInRegistries.FLUID.getKey(this.exhaust)
                 + ", speed=" + this.speed
                 + ", efficiency=" + this.efficiency
