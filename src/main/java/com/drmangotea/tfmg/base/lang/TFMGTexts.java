@@ -216,6 +216,9 @@ public class TFMGTexts {
         public static LangBuilder fuelConsumption(float consumption) {
             return TFMGLang.translate("goggles.engine.fuel_consumption", TFMGLang.number(consumption)).color(ENGINE_INFO);
         }
+        public static LangBuilder exhaustMultiplier(float exhaustmultiplier) {
+            return TFMGLang.translate("goggles.engine.exhaust_multiplier", TFMGLang.number(exhaustmultiplier)).color(ENGINE_INFO);
+        }
         public static LangBuilder rpm(float rpm) {
             return TFMGLang.translate("goggles.engine.rpm", TFMGLang.number(rpm)).color(ENGINE_INFO_DARK);
         }

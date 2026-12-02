@@ -117,5 +117,6 @@
   "block.tfmg.cable_connector.input_mode.header": "Inputting Energy: ",
   "block.tfmg.cable_connector.input_mode.true": "Yes",
   "block.tfmg.cable_connector.input_mode.false": "No",
-  "block.tfmg.engine.tooltip.upgrades": "Upgrades:"
+  "block.tfmg.engine.tooltip.upgrades": "Upgrades:",
+  "tfmg.jei.engine_fuels.exhaust_multiplier": "Production Multiplier: %1$s"
 }
