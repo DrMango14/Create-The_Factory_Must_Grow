@@ -118,13 +118,17 @@ public class PumpjackBaseBlockEntity extends SmartBlockEntity implements IHaveGo
     }
 
     public void findDeposit() {
-        for (int i = 0; i < this.getBlockPos().getY() + 64; i++) {
-            BlockPos checkedPos = new BlockPos(this.getBlockPos().getX(), (this.getBlockPos().getY() - 1) - i, this.getBlockPos().getZ());
-            if (level.getBlockState(new BlockPos(checkedPos)).is(TFMGBlocks.OIL_DEPOSIT.get())) {
+        if (level == null) return;
+
+        for (int y = getBlockPos().getY() - 1; y >= level.getMinBuildHeight(); y--) {
+            BlockPos checkedPos = new BlockPos(getBlockPos().getX(), y, getBlockPos().getZ());
+            BlockState state = level.getBlockState(checkedPos);
+
+            if (state.is(TFMGBlocks.OIL_DEPOSIT.get())) {
                 deposit = checkedPos;
                 return;
             }
-            if (!(level.getBlockState(new BlockPos(checkedPos)).is(TFMGTags.Blocks.INDUSTRIAL_PIPE.tag))) {
+            if (!state.is(TFMGTags.Blocks.INDUSTRIAL_PIPE.tag)) {
                 deposit = null;
                 return;
             }
