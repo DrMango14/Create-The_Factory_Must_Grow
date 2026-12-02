@@ -1,6 +1,11 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.engines.base;
-
-
 
 import com.drmangotea.tfmg.TFMG;
 import com.simibubi.create.foundation.data.SpecialBlockStateGen;
@@ -12,7 +17,6 @@ import net.neoforged.neoforge.client.model.generators.ModelFile;
 
 import static com.drmangotea.tfmg.content.engines.base.EngineBlock.ENGINE_STATE;
 import static com.drmangotea.tfmg.content.engines.types.regular_engine.RegularEngineBlock.EXTENDED;
-
 
 public class EngineGenerator extends SpecialBlockStateGen {
     @Override

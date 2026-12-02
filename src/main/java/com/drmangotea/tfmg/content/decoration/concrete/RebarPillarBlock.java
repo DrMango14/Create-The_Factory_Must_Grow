@@ -1,7 +1,14 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.decoration.concrete;
 
-import com.drmangotea.tfmg.base.blocks.TFMGDirectionalBlock;
 import com.drmangotea.tfmg.base.TFMGShapes;
+import com.drmangotea.tfmg.base.blocks.TFMGDirectionalBlock;
 import com.drmangotea.tfmg.registry.TFMGBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

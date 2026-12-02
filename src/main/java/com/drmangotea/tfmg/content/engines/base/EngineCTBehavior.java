@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.engines.base;
 
 import com.simibubi.create.foundation.block.connected.CTSpriteShiftEntry;
@@ -37,8 +44,7 @@ public class EngineCTBehavior extends ConnectedTextureBehaviour.Base {
 
     @Override
     public boolean connectsTo(BlockState state, BlockState other, BlockAndTintGetter reader, BlockPos pos, BlockPos otherPos, Direction face) {
-        return reader.getBlockEntity(pos) instanceof AbstractEngineBlockEntity be && reader.getBlockEntity(otherPos) instanceof AbstractEngineBlockEntity be2;
-
+        return reader.getBlockEntity(pos) instanceof AbstractEngineBlockEntity && reader.getBlockEntity(otherPos) instanceof AbstractEngineBlockEntity;
     }
 
     @Override

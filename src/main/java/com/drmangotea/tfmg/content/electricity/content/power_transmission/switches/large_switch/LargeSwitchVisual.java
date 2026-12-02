@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.electricity.content.power_transmission.switches.large_switch;
 
 import com.drmangotea.tfmg.registry.TFMGPartialModels;
@@ -37,26 +44,23 @@ public class LargeSwitchVisual extends KineticBlockEntityVisual<LargeSwitchBlock
 
     @Override
     public void update(float pt) {
-		shaft.setup(blockEntity)
-			.setChanged();
-
+		if (shaft != null) shaft.setup(blockEntity).setChanged();
 	}
 
     @Override
     public void updateLight(float partialTick) {
 		Direction facing = blockEntity.getBlockState().getValue(HORIZONTAL_FACING).getCounterClockWise();
         BlockPos behind = pos.relative(facing);
-		relight(behind, shaft);
-
+		if (shaft != null) relight(behind, shaft);
     }
 
     @Override
     protected void _delete() {
-		shaft.delete();
+		if (shaft != null) shaft.delete();
     }
 
 	@Override
 	public void collectCrumblingInstances(Consumer<Instance> consumer) {
-		consumer.accept(shaft);
+		if (shaft != null) consumer.accept(shaft);
 	}
 }

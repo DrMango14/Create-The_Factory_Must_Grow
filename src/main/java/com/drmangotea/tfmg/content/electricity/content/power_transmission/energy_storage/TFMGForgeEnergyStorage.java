@@ -1,10 +1,16 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.electricity.content.power_transmission.energy_storage;
 
 
 import net.neoforged.neoforge.energy.EnergyStorage;
 
 public abstract class TFMGForgeEnergyStorage extends EnergyStorage {
-
     public TFMGForgeEnergyStorage(int capacity, int maxTransfer) {
         super(capacity, maxTransfer);
 

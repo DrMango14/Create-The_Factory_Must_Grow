@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.engines.base;
 
 import com.drmangotea.tfmg.content.decoration.pipes.TFMGPipes;
@@ -99,9 +106,8 @@ public class EngineProperties {
         List<Ingredient> components = new ArrayList<>();
 
         components.add(Ingredient.of(TFMGItems.CRANKSHAFT.asStack()));
-
-       components.add(Ingredient.of(TFMGBlocks.STEEL_COGWHEEL.asStack()));
-       components.add(Ingredient.of(TFMGBlocks.LARGE_STEEL_COGWHEEL.asStack()));
+        components.add(Ingredient.of(TFMGBlocks.STEEL_COGWHEEL.asStack()));
+        components.add(Ingredient.of(TFMGBlocks.LARGE_STEEL_COGWHEEL.asStack()));
         components.add(Ingredient.of(AllItems.BELT_CONNECTOR.asStack()));
         components.add(Ingredient.of(TFMGPipes.PIPES.get(TFMGPipes.PipeMaterial.STEEL).getPipe().asStack()));
         components.add(Ingredient.of(TFMGPipes.PIPES.get(TFMGPipes.PipeMaterial.STEEL).getPipe().asStack()));

@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.recipes;
 
 import com.mojang.serialization.Codec;
@@ -11,16 +18,16 @@ import net.minecraft.network.codec.StreamCodec;
 import java.util.function.Function;
 
 public class IndustrialBlastingRecipeParams extends ProcessingRecipeParams {
-    public static MapCodec<IndustrialBlastingRecipeParams> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+    public static final MapCodec<IndustrialBlastingRecipeParams> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             codec(IndustrialBlastingRecipeParams::new).forGetter(Function.identity()),
             Codec.INT.optionalFieldOf("hot_air_usage", 0).forGetter(IndustrialBlastingRecipeParams::hotAirUsage)
-    ).apply(instance, (params, keepHeldItem) -> {
-        params.hotAirUsage = keepHeldItem;
+    ).apply(instance, (params, hotAirUsage) -> {
+        params.hotAirUsage = hotAirUsage;
         return params;
     }));
-    public static StreamCodec<RegistryFriendlyByteBuf, IndustrialBlastingRecipeParams> STREAM_CODEC = streamCodec(IndustrialBlastingRecipeParams::new);
+    public static final StreamCodec<RegistryFriendlyByteBuf, IndustrialBlastingRecipeParams> STREAM_CODEC = streamCodec(IndustrialBlastingRecipeParams::new);
 
-    protected int hotAirUsage;
+    protected int hotAirUsage = 0;
 
     protected final int hotAirUsage() {
         return hotAirUsage;

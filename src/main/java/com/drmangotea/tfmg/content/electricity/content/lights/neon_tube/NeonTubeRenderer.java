@@ -1,5 +1,11 @@
-package com.drmangotea.tfmg.content.electricity.content.lights.neon_tube;
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
 
+package com.drmangotea.tfmg.content.electricity.content.lights.neon_tube;
 
 import com.drmangotea.tfmg.registry.TFMGPartialModels;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,16 +21,12 @@ import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class NeonTubeRenderer extends SafeBlockEntityRenderer<NeonTubeBlockEntity> {
-
-
     public NeonTubeRenderer(BlockEntityRendererProvider.Context context) {
 
     }
 
     @Override
     protected void renderSafe(NeonTubeBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light, int overlay) {
-
-
         BlockState blockState = be.getBlockState();
         ms.pushPose();
         float glow = be.glow.getValue(partialTicks);

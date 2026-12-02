@@ -1,5 +1,11 @@
-package com.drmangotea.tfmg.content.items.weapons.advanced_potato_cannon.projectile;
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
 
+package com.drmangotea.tfmg.content.items.weapons.advanced_potato_cannon.projectile;
 
 import com.drmangotea.tfmg.registry.TFMGItems;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,11 +21,9 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-
 @OnlyIn(Dist.CLIENT)
 public class NapalmPotatoRenderer extends EntityRenderer<NapalmPotato> {
     private final ItemRenderer itemRenderer;
-
 
     public NapalmPotatoRenderer(EntityRendererProvider.Context p_174114_) {
         super(p_174114_);

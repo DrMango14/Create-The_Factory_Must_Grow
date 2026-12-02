@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.machinery.misc.flarestack;
 
 
@@ -36,7 +43,7 @@ public class FlarestackBlock extends Block implements IBE<FlarestackBlockEntity>
     @Nullable
     public BlockState getStateForPlacement(BlockPlaceContext p_51240_) {
 
-        return this.defaultBlockState().setValue(LIT, Boolean.valueOf(false));
+        return this.defaultBlockState().setValue(LIT, false);
     }
 
 

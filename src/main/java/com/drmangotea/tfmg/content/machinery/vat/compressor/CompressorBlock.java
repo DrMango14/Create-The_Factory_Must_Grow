@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.machinery.vat.compressor;
 
 import com.drmangotea.tfmg.registry.TFMGBlockEntities;
@@ -24,6 +31,7 @@ public class CompressorBlock extends HorizontalKineticBlock implements IBE<Compr
     public Direction.Axis getRotationAxis(BlockState state) {
         return state.getValue(HORIZONTAL_FACING).getAxis();
     }
+
     @Override
     public Class<CompressorBlockEntity> getBlockEntityClass() {
         return CompressorBlockEntity.class;
@@ -33,6 +41,4 @@ public class CompressorBlock extends HorizontalKineticBlock implements IBE<Compr
     public BlockEntityType<? extends CompressorBlockEntity> getBlockEntityType() {
         return TFMGBlockEntities.COMPRESSOR.get();
     }
-
-
 }

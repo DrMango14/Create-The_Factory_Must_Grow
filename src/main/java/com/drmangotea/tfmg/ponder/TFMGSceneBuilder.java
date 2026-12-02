@@ -1,13 +1,17 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.ponder;
 
-
-import com.drmangotea.tfmg.registry.TFMGItems;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.minecraft.core.BlockPos;
 
 public class TFMGSceneBuilder extends CreateSceneBuilder {
-
     private final TFMGWorldInstructions tfmgInstructions;
 
     public TFMGSceneBuilder(SceneBuilder baseSceneBuilder) {
@@ -15,11 +19,9 @@ public class TFMGSceneBuilder extends CreateSceneBuilder {
         tfmgInstructions = new TFMGWorldInstructions();
     }
 
-
     public TFMGWorldInstructions tfmgInstructions(){
         return tfmgInstructions;
     }
-
 
     public class TFMGWorldInstructions extends WorldInstructions {
 
@@ -37,6 +39,5 @@ public class TFMGSceneBuilder extends CreateSceneBuilder {
           //  modifyBlockEntity(pos, RegularEngineBlockEntity.class, be ->
           //  be.getLevel().setBlock(be.getBlockPos(),be.getBlockState().setValue(EngineBlock.ENGINE_STATE,EngineBlock.EngineState.SHAFT),2));
         }
-
     }
 }

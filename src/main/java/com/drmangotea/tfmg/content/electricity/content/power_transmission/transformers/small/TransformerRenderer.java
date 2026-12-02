@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.electricity.content.power_transmission.transformers.small;
 
 import com.drmangotea.tfmg.registry.TFMGPartialModels;
@@ -14,7 +21,6 @@ import static com.simibubi.create.content.kinetics.base.HorizontalKineticBlock.H
 import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
 
 public class TransformerRenderer extends SafeBlockEntityRenderer<TransformerBlockEntity> {
-
     public TransformerRenderer(BlockEntityRendererProvider.Context context) {
     }
 

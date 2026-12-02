@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.machinery.vat.base;
 
 import com.simibubi.create.foundation.data.AssetLookup;
@@ -9,8 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 
 public class VatGenerator extends SpecialBlockStateGen {
-
-    private String prefix;
+    private final String prefix;
 
     public VatGenerator() {
         this("");

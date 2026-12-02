@@ -1,5 +1,11 @@
-package com.drmangotea.tfmg.content.electricity.content.measuring_instruments;
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
 
+package com.drmangotea.tfmg.content.electricity.content.measuring_instruments;
 
 import com.drmangotea.tfmg.registry.TFMGBlocks;
 import com.drmangotea.tfmg.registry.TFMGPartialModels;
@@ -19,7 +25,6 @@ import static net.minecraft.world.level.block.DirectionalBlock.FACING;
 
 
 public class VoltMeterRenderer extends SafeBlockEntityRenderer<VoltMeterBlockEntity> {
-
     public VoltMeterRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -51,9 +56,6 @@ public class VoltMeterRenderer extends SafeBlockEntityRenderer<VoltMeterBlockEnt
                 .light(light);
 
         dial.renderInto(ms, vb);
-
-
         ms.popPose();
-
     }
 }

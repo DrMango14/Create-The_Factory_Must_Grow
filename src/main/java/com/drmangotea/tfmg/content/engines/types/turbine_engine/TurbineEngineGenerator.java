@@ -1,6 +1,11 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.engines.types.turbine_engine;
-
-
 
 import com.drmangotea.tfmg.TFMG;
 import com.drmangotea.tfmg.content.engines.base.EngineBlock;
@@ -12,7 +17,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 
 import static com.drmangotea.tfmg.content.engines.base.EngineBlock.ENGINE_STATE;
-
 
 public class TurbineEngineGenerator extends SpecialBlockStateGen {
     @Override

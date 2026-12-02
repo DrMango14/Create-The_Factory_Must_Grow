@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.electricity.content.devices.generators.large_generator;
 
 import com.drmangotea.tfmg.registry.TFMGPartialModels;
@@ -19,7 +26,6 @@ import org.joml.Quaternionf;
 import java.util.function.Consumer;
 
 public class RotorVisual extends KineticBlockEntityVisual<RotorBlockEntity> implements SimpleDynamicVisual {
-
 	protected final RotatingInstance shaft;
 	protected final TransformedInstance wheel;
 	protected float lastAngle = Float.NaN;

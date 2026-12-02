@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.datagen.recipes.values.create;
 
 import com.drmangotea.tfmg.TFMG;
@@ -7,10 +14,12 @@ import com.simibubi.create.api.data.recipe.PressingRecipeGen;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 
+import javax.annotation.Nonnull;
 import java.util.concurrent.CompletableFuture;
 
 import static com.drmangotea.tfmg.datagen.recipes.TFMGRecipeProvider.I.*;
 
+@SuppressWarnings("unused")
 public class TFMGPressingRecipeGen extends PressingRecipeGen {
 
     GeneratedRecipe
@@ -38,7 +47,7 @@ public class TFMGPressingRecipeGen extends PressingRecipeGen {
         super(generator, registries,TFMG.MOD_ID);
     }
 
-    @Override
+    @Override @Nonnull
     protected AllRecipeTypes getRecipeType() {
         return AllRecipeTypes.PRESSING;
     }

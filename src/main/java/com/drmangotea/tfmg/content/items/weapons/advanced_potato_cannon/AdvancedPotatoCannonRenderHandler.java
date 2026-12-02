@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.items.weapons.advanced_potato_cannon;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -34,6 +41,7 @@ public class AdvancedPotatoCannonRenderHandler extends ShootableGadgetRenderHand
 			return;
 
 		ClientLevel world = Minecraft.getInstance().level;
+		if (world == null) return;
 		for (int i = 0; i < 2; i++) {
 			Vec3 m = VecHelper.offsetRandomly(motion.scale(0.1f), world.random, .025f);
 			world.addParticle(new ItemParticleOption(ParticleTypes.ITEM, stack), location.x, location.y, location.z, m.x,

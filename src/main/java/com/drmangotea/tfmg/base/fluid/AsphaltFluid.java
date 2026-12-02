@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.base.fluid;
 
 import com.drmangotea.tfmg.registry.TFMGBlocks;
@@ -9,6 +16,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
 public class AsphaltFluid extends BaseFlowingFluid {
 
 
@@ -17,20 +27,19 @@ public class AsphaltFluid extends BaseFlowingFluid {
     }
 
     @Override
-    public boolean isSource(FluidState p_76140_) {
+    public boolean isSource(FluidState state) {
         return true;
     }
 
     @Override
-    public int getAmount(FluidState p_164509_) {
+    public int getAmount(FluidState state) {
         return 8;
     }
 
     @Override
-    public void randomTick(Level level, BlockPos pos, FluidState p_230574_, RandomSource randomSource) {
+    public void randomTick(Level level, BlockPos pos, FluidState state, RandomSource randomSource) {
         int random = randomSource.nextInt(7) ;
-
-        if(random==2) {
+        if(random == 2) {
             level.setBlock(pos, TFMGBlocks.ASPHALT.get().defaultBlockState(), 3);
         }
     }
@@ -46,16 +55,16 @@ public class AsphaltFluid extends BaseFlowingFluid {
             super(properties);
         }
 
-        protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> p_76260_) {
-            super.createFluidStateDefinition(p_76260_);
-            p_76260_.add(LEVEL);
+        protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> stateBuilder) {
+            super.createFluidStateDefinition(stateBuilder);
+            stateBuilder.add(LEVEL);
         }
 
-        public int getAmount(FluidState p_76264_) {
-            return p_76264_.getValue(LEVEL);
+        public int getAmount(FluidState state) {
+            return state.getValue(LEVEL);
         }
 
-        public boolean isSource(FluidState p_76262_) {
+        public boolean isSource(FluidState state) {
             return false;
         }
     }
@@ -63,14 +72,6 @@ public class AsphaltFluid extends BaseFlowingFluid {
     public static class Source extends AsphaltFluid {
         public Source(Properties properties) {
             super(properties);
-        }
-
-        public int getAmount(FluidState p_76269_) {
-            return 8;
-        }
-
-        public boolean isSource(FluidState p_76267_) {
-            return true;
         }
     }
 }

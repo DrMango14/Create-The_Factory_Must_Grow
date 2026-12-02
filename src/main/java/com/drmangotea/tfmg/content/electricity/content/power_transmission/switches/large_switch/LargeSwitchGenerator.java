@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.electricity.content.power_transmission.switches.large_switch;
 
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
@@ -11,8 +18,6 @@ import net.neoforged.neoforge.client.model.generators.ModelFile;
 import static com.simibubi.create.foundation.data.AssetLookup.partialBaseModel;
 
 public class LargeSwitchGenerator extends SpecialBlockStateGen {
-
-
     @Override
     protected int getXRotation(BlockState state) {
         return 0;
@@ -24,10 +29,8 @@ public class LargeSwitchGenerator extends SpecialBlockStateGen {
         return switch (state.getValue(HorizontalKineticBlock.HORIZONTAL_FACING)) {
             case NORTH -> 180;
             case SOUTH -> 0;
-            case WEST -> 90;
+            case WEST, UP, DOWN -> 90;
             case EAST -> 270;
-            case DOWN -> 90;
-            case UP -> 90;
         };
     }
 

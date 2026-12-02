@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.machinery.oil_processing.pumpjack.hammer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,11 +32,7 @@ public class PumpjackRenderer extends KineticBlockEntityRenderer<PumpjackBlockEn
     protected void renderSafe(PumpjackBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
                               int light, int overlay) {
 
-        if(be.crank == null)
-            return;
-        if(be.base == null)
-            return;
-        if(!be.running)
+        if(be.crank == null || be.base == null || !be.running)
             return;
 
         renderPumpjackLink(
@@ -49,8 +52,8 @@ public class PumpjackRenderer extends KineticBlockEntityRenderer<PumpjackBlockEn
                 buffer,
                 be
         );
-        /////////////
     }
+
     private void renderPumpjackLink(boolean second, PoseStack pMatrixStack, MultiBufferSource pBuffer, PumpjackBlockEntity be) {
         pMatrixStack.pushPose();
         Direction direction = be.getBlockState().getValue(FACING);
@@ -64,7 +67,7 @@ public class PumpjackRenderer extends KineticBlockEntityRenderer<PumpjackBlockEn
         float y=0;
         if(be.crank!=null) {
             hModifier = be.crank.heightModifier - be.crankConnectorDistance;
-            float linkLenght =    be.crankConnectorDistance;
+            float linkLenght = be.crankConnectorDistance;
             if(direction == Direction.WEST) {
                 if ((be.crank.angle>0&&be.crank.angle < 90||be.crank.angle > 270)||(be.crank.angle<0&&be.crank.angle > -90||be.crank.angle < -270)) {
                     x = (float) Math.sqrt(Math.pow(be.crank.crankRadius, 2) - Math.pow(be.crank.heightModifier, 2));
@@ -164,10 +167,10 @@ public class PumpjackRenderer extends KineticBlockEntityRenderer<PumpjackBlockEn
         float hModifier= 0;
         if(be.headAtFront) {
             q = 1;
-        }else g = 1;
+        } else g = 1;
         float y=0;
-        if(be.crank!=null) {
-            float linkLenght =    be.headBaseDistance;
+        if(be.crank != null) {
+            float linkLenght = be.headBaseDistance;
             hModifier = (float) (be.headDistance*Math.sin(Math.toRadians(be.angle)));
             y = -0.01f;
             vec3 = vec3.add(0,linkLenght,0);

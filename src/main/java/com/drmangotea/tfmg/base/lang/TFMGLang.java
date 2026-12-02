@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.base.lang;
 
 import com.drmangotea.tfmg.TFMG;
@@ -16,8 +23,6 @@ import java.util.List;
 public class TFMGLang extends Lang {
     /**
      * legacy-ish. Use TFMGLang.translate and other builder methods where possible
-     *
-
      */
     public static MutableComponent translateDirect(String key, Object... args) {
         Object[] args1 = LangBuilder.resolveBuilders(args);
@@ -61,11 +66,6 @@ public class TFMGLang extends Lang {
     }
 
     public static LangBuilder text(String text) {
-        return builder().text(text);
-    }
-
-    @Deprecated // Use while implementing and replace all references with Lang.translate
-    public static LangBuilder temporaryText(String text) {
         return builder().text(text);
     }
 }

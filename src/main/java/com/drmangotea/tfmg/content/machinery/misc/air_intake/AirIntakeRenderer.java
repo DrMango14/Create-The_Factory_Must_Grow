@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.machinery.misc.air_intake;
 
 import com.drmangotea.tfmg.registry.TFMGPartialModels;
@@ -149,8 +156,7 @@ public class AirIntakeRenderer  extends KineticBlockEntityRenderer<AirIntakeBloc
                 speed = Mth.clamp(speed, 80, 64 * 20);
             if (speed < 0)
                 speed = Mth.clamp(speed, -64 * 20, -80);
-            float angle = (time * speed * 3 / 10f) % 360;
-            angle = angle / 180f * (float) Math.PI;
+			float angle = (time * speed * 0.3f * Mth.DEG_TO_RAD) % Mth.TWO_PI;
 
             standardKineticRotationTransform(shaftHalf, be, lightBehind).renderInto(ms, vb);
             if(!be.isUsedByController)

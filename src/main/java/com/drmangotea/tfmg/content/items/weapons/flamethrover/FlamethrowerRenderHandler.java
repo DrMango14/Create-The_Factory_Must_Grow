@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.items.weapons.flamethrover;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -9,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 public class FlamethrowerRenderHandler extends ShootableGadgetRenderHandler {
-
 	private float nextPitch;
 
 	@Override

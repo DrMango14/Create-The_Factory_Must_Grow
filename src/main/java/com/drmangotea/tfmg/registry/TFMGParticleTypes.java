@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.registry;
 
 
@@ -64,8 +71,7 @@ public enum TFMGParticleTypes {
 
 		@OnlyIn(Dist.CLIENT)
 		public void registerFactory(RegisterParticleProvidersEvent event) {
-			typeFactory.get()
-				.register(object.get(), event);
+			typeFactory.get().register(object.get(), event);
 		}
 
 	}

@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.machinery.vat.industrial_mixer;
 
 import com.simibubi.create.AllPartialModels;
@@ -13,8 +20,7 @@ import net.minecraft.core.Direction;
 import java.util.function.Consumer;
 
 public class IndustrialMixerVisual extends KineticBlockEntityVisual<IndustrialMixerBlockEntity> {
-
-    protected final RotatingInstance shaft;
+	protected final RotatingInstance shaft;
 
     public IndustrialMixerVisual(VisualizationContext context, IndustrialMixerBlockEntity blockEntity, float partialTick) {
 		super(context, blockEntity, partialTick);
@@ -38,7 +44,6 @@ public class IndustrialMixerVisual extends KineticBlockEntityVisual<IndustrialMi
     public void updateLight(float partialTick) {
         BlockPos behind = pos.relative(Direction.UP);
         relight(behind, shaft);
-
     }
 
     @Override

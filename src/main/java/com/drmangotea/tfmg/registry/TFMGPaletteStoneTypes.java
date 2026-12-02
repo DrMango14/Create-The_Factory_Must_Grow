@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.registry;
 
 
@@ -57,13 +64,12 @@ public enum TFMGPaletteStoneTypes {
         return variants;
     }
 
+    @SuppressWarnings({"removal", "UnstableApiUsage"})
     public static void register(CreateRegistrate registrate) {
         for (TFMGPaletteStoneTypes paletteStoneVariants : values()) {
-            NonNullSupplier<Block> baseBlock = paletteStoneVariants.factory.apply(registrate);
-            paletteStoneVariants.baseBlock = baseBlock;
+            paletteStoneVariants.baseBlock = paletteStoneVariants.factory.apply(registrate);
             String id = TFMGLang.asId(paletteStoneVariants.name());
-            paletteStoneVariants.materialTag =
-                    AllTags.optionalTag(BuiltInRegistries.ITEM, TFMG.asResource("stone_types/" + id));
+            paletteStoneVariants.materialTag = AllTags.optionalTag(BuiltInRegistries.ITEM, TFMG.asResource("stone_types/" + id));
             paletteStoneVariants.variants = new TFMGPalettesVariantEntry(id, paletteStoneVariants);
         }
     }

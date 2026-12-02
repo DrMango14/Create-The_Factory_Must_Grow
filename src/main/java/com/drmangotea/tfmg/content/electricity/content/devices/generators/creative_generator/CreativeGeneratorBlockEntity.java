@@ -1,9 +1,16 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.electricity.content.devices.generators.creative_generator;
 
 import com.drmangotea.tfmg.base.lang.TFMGLang;
 import com.drmangotea.tfmg.content.electricity.ElectricalProperties;
 import com.drmangotea.tfmg.content.electricity.IElectric;
-import com.drmangotea.tfmg.content.electricity.ElectricNetworkManager;
+import com.drmangotea.tfmg.content.electricity.ElectricalNetworkManager;
 import com.drmangotea.tfmg.content.electricity.ElectricalNetwork;
 import com.drmangotea.tfmg.content.electricity.packets.UpdateVoltagePacket;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -64,7 +71,7 @@ public class CreativeGeneratorBlockEntity extends SmartBlockEntity implements IE
 
         Level level = be.level;
 
-        ElectricalNetwork electricalNetwork = ElectricNetworkManager.getNetwork(level);
+        ElectricalNetwork electricalNetwork = ElectricalNetworkManager.getNetwork(level);
 
 
 
@@ -79,8 +86,8 @@ public class CreativeGeneratorBlockEntity extends SmartBlockEntity implements IE
     }
 
     @Override
-    public long getPos() {
-        return getBlockPos().asLong();
+    public BlockPos getPos() {
+        return getBlockPos();
     }
 
     @Override
@@ -88,7 +95,7 @@ public class CreativeGeneratorBlockEntity extends SmartBlockEntity implements IE
         return level;
     }
 
-    class CreativeGeneratorValueBox extends ValueBoxTransform.Sided {
+    static class CreativeGeneratorValueBox extends ValueBoxTransform.Sided {
 
         @Override
         protected Vec3 getSouthLocation() {

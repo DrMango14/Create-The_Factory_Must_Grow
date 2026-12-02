@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.content.machinery.metallurgy.blast_furnace;
 
 import com.drmangotea.tfmg.registry.TFMGPartialModels;
@@ -31,7 +38,7 @@ public class BlastFurnaceRenderer extends SafeBlockEntityRenderer<BlastFurnaceOu
         VertexConsumer vb = buffer.getBuffer(RenderType.solid());
         Direction facing = blockState.getValue(FACING);
         if (coalCokeLevel > 0)
-            if (be.getSize() >= 3) {
+            if (be.multiblock.getSize() >= 3) {
 
                 CachedBuffers.partial(TFMGPartialModels.COAL_COKE_DUST_LAYER, blockState)
                         .light(LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().above().relative(facing.getOpposite())))

@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 DrMangoTea
+ *
+ * Code is licensed under the MIT NON-AI License. Assets under src/main/resources/assets/ are All Rights Reserved.
+ * Full license: https://metallurgists.dev/about-us/licence
+ */
+
 package com.drmangotea.tfmg.mixin;
 
 import com.mojang.logging.LogUtils;
@@ -17,22 +24,23 @@ public class UtilMixin {
     @Shadow
     private static Consumer<String> thePauser;
 
-
     @Shadow
     static final Logger LOGGER = LogUtils.getLogger();
 
+    /**
+     * @author DrMangoTea
+     * @reason Remove log spam
+     */
     @Overwrite
     public static void logAndPauseIfInIde(String error) {
-
         if(error.contains("Detected setBlock in a far chunk"))
             return;
-
         LOGGER.error(error);
         if (SharedConstants.IS_RUNNING_WITH_JDWP) {
             doPause(error);
         }
-
     }
+
     @Shadow
     private static void doPause(String message) {
         Instant instant = Instant.now();
@@ -41,7 +49,5 @@ public class UtilMixin {
         if (!flag) {
             thePauser.accept(message);
         }
-
     }
-
 }
