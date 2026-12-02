@@ -261,8 +261,7 @@ public class LargeEngineBlockEntity extends AbstractEngineBlockEntity {
 
     @Override
     public int getExhaustMultiplier() {
-		PoweredShaftBlockEntity shaft = getShaft();
-        if (shaft == null) return 0;
+        if (getShaft() == null) return 0;
 
         float exhaustAmount = getFuelConsumption() * exhaustMultiplier();
 
