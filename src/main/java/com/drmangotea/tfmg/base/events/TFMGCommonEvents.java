@@ -64,7 +64,6 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 
-import java.util.ArrayList;
 import java.util.List;
 
 
@@ -110,10 +109,10 @@ public class TFMGCommonEvents {
     public static void dataReload(OnDatapackSyncEvent event) {
         FlamethrowerFuelType.typeCache.clear();
         EngineFuelType.typeCache.clear();
-        List<Holder<EngineFuelType>> fuels = new ArrayList<>();
-        for (var holder : event.getPlayerList().getServer().registryAccess().registryOrThrow(TFMGRegistries.ENGINE_FUEL_TYPE).asHolderIdMap()) {
-            fuels.add(holder);
-        }
+        List<Holder<EngineFuelType>> fuels = event.getPlayerList().getServer().registryAccess()
+			.registryOrThrow(TFMGRegistries.ENGINE_FUEL_TYPE)
+			.holders().map(p -> (Holder<EngineFuelType>) p)
+			.toList();
         CatnipServices.NETWORK.sendToClients(event.getRelevantPlayers().toList(), new EngineFuelsRecipe.SyncPacket(fuels));
     }
 
@@ -171,13 +170,13 @@ public class TFMGCommonEvents {
     @SubscribeEvent
     public static void levelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel serverLevel)) return;
+		if (TFMGConfigs.common().worldGen.infiniteDeposits.get()) return;
 		
 		try {
 			for (ChunkHolder chunkHolder : ((ChunkMapAccessor) serverLevel.getChunkSource().chunkMap).getVisibleChunkMap().values()) {
 				LevelChunk chunk = chunkHolder.getTickingChunk();
-				if (chunk != null && !TFMGConfigs.common().worldGen.infiniteDeposits.get() &&
-					chunk.hasData(TFMGDataAttachments.FLUID_RESERVOIR)
-				) {
+				if (chunk == null) continue;
+				if (chunk.hasData(TFMGDataAttachments.FLUID_RESERVOIR)) {
 					FluidReservoir reservoir = chunk.getData(TFMGDataAttachments.FLUID_RESERVOIR);
 					if (reservoir.isEmpty()) {
 						reservoir.removeEmptyDeposits(serverLevel);

@@ -5,10 +5,11 @@
  * Full license: https://metallurgists.dev/about-us/licence
  */
 
-package com.drmangotea.tfmg.content.electricity;
+package com.drmangotea.tfmg.content.electricity.content.power_transmission.cables;
 
 import com.drmangotea.tfmg.base.TFMGShapes;
 import com.drmangotea.tfmg.base.annotation.NothingNullByDefault;
+import com.drmangotea.tfmg.content.electricity.IElectric;
 import com.drmangotea.tfmg.registry.TFMGBlockEntities;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;

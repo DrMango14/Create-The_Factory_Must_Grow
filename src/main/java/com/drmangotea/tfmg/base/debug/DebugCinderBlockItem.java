@@ -81,7 +81,7 @@ public class DebugCinderBlockItem extends Item {
 			TFMG.LOGGER.debug("Member count: {}", network.members.size());
 			TFMG.LOGGER.debug("Node Count: {}", network.nodes.size());
 			TFMG.LOGGER.debug("Connection Count: {}", network.connections.size());
-			TFMG.LOGGER.debug("Resistor Count: {}", network.resistors.size());
+			//TFMG.LOGGER.debug("Resistor Count: {}", network.resistors.size());
 			TFMG.LOGGER.debug("This Block Node Count: {}", be.getProperties().nodes.size());
         }
 

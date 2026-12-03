@@ -23,7 +23,6 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 public class NetworkSavedData extends SavedData {
 
@@ -31,26 +30,21 @@ public class NetworkSavedData extends SavedData {
 
     @Override @NothingNullByDefault
     public CompoundTag save(CompoundTag compound, HolderLookup.Provider provider) {
-        List<ElectricalNetwork> list = ElectricalNetworkManager.networks.values().stream().toList();
-
         compound = new CompoundTag();
 
-        for (ElectricalNetwork network : list) {
+        for (ElectricalNetwork network : ElectricalNetworkManager.networks.values()) {
 			if (!(network.world instanceof ServerLevel serverLevel)) continue;
 			
 			CompoundTag networkNBT = new CompoundTag();
 			
-            List<Map.Entry<BlockPos, ElectricalProperties>> memberList = network.members.entrySet().stream().toList();
-			
 			networkNBT.putString("Dimension", serverLevel.dimension().location().toString());
  		
 			CompoundTag members = new CompoundTag();
-			networkNBT.putInt("Member Count", network.members.size());
-			networkNBT.putInt("Node Count", network.totalNodes);
-			for (int i = 0; i < network.members.size(); i++) {
+			int memberCount = 0;
+			for (var entry : network.members.entrySet()) {
 				CompoundTag member = new CompoundTag();
-				ElectricalProperties properties = memberList.get(i).getValue();
-				BlockPos pos = memberList.get(i).getKey();
+				ElectricalProperties properties = entry.getValue();
+				BlockPos pos = entry.getKey();
 				
 				member.put("Position", NbtUtils.writeBlockPos(pos));
 				member.putString("Property Type", properties.getType().id().toString());
@@ -73,8 +67,10 @@ public class NetworkSavedData extends SavedData {
 				if (properties instanceof DirectionalElectricalProperties p)
 					member.putInt("direction", p.direction.get3DDataValue());
 				
-				members.put("member " + i, member);
+				members.put("member " + memberCount, member);
+				memberCount++;
 			}
+			networkNBT.putInt("Member Count", memberCount);
 			networkNBT.put("blocks", members);
 			///
 			CompoundTag connections = new CompoundTag();
@@ -94,12 +90,10 @@ public class NetworkSavedData extends SavedData {
     public static NetworkSavedData load(CompoundTag compound, HolderLookup.Provider registries) {
         NetworkSavedData sd = new NetworkSavedData();
 
-        List<ElectricalNetwork> list = ElectricalNetworkManager.networks.values().stream().toList();
-        for (ElectricalNetwork network : list) {
+        for (ElectricalNetwork network : ElectricalNetworkManager.networks.values()) {
 			if (!(network.world instanceof ServerLevel serverLevel)) continue;
 			
 			CompoundTag networkTag = compound.getCompound(serverLevel.dimension().location().toLanguageKey());
-			network.totalNodes = networkTag.getInt("Node Count");
 			int memberCount = networkTag.getInt("Member Count");
 			CompoundTag blocks = networkTag.getCompound("blocks");
 			

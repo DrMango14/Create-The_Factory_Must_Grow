@@ -125,7 +125,17 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
         float oilModifier = oil > 0 ? 0.7f : 1f;
         float coolingFluidModifier = coolingFluid > 0 ? 0.7f : 1f;
 
-		return (int) ((5f/6f * (1 / efficiencyModifier()) * getSpeedEfficiency() * highestSignal * oilModifier * coolingFluidModifier * (engineLength() + 1)));
+        float consumptionAmount = ((5f/6f * (1 / efficiencyModifier()) * getSpeedEfficiency() * highestSignal * oilModifier * coolingFluidModifier * (engineLength() + 1)));
+
+        return (int) Math.max(1, consumptionAmount);
+    }
+
+    public int getExhaustMultiplier(){
+        if (rpm == 0) return 0;
+        
+        float exhaustAmount = getFuelConsumption() * exhaustMultiplier();
+
+        return (int) Math.max(1, exhaustAmount);
     }
 
     public void detachEngines() {}
@@ -363,7 +373,7 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
             allEngines.forEach(pos -> {
                 if (level == null) return;
                 if (level.getBlockEntity(pos) instanceof AbstractEngineBlockEntity be) {
-                    be.rpm = 4000 * speedModifier() * highestSignal;
+                    be.rpm = 256 * speedModifier() * highestSignal;
                     be.torque = 15 * torqueModifier() * highestSignal;
                     be.updateGeneratedRotation();
                 }
@@ -388,20 +398,18 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
     public float getGeneratedSpeed() {
         if (!canGenerateSpeed())
             return 0;
-        float speed;
-
-        if (hasLevel()) {
-            if (getControllerBE().fuelTank.isEmpty())
-                return 0;
-            if (!getControllerBE().canWork())
-                return 0;
-            speed = rpm / 15;
-            if (reverse)
-                speed = speed * -1;
-            return convertToDirection(Math.min((int) speed, AllConfigs.server().kinetics.maxRotationSpeed.get()), getBlockState().getValue(HORIZONTAL_FACING));
-        }
-        return 0;
-    }
+		if (level == null)
+			return 0;
+		if (getControllerBE().fuelTank.isEmpty())
+			return 0;
+		if (!getControllerBE().canWork())
+			return 0;
+		
+		return convertToDirection(
+			Math.min(rpm, AllConfigs.server().kinetics.maxRotationSpeed.get()),
+			getBlockState().getValue(HORIZONTAL_FACING)
+		);
+	}
 
     @Override
     public void tankUpdated(FluidStack stack, boolean fuel) {

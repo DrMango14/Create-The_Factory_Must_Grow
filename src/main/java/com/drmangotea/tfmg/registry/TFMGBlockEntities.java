@@ -23,7 +23,7 @@ import com.drmangotea.tfmg.content.decoration.tanks.TFMGFluidTankBlockEntity;
 import com.drmangotea.tfmg.content.decoration.tanks.TFMGFluidTankRenderer;
 import com.drmangotea.tfmg.content.decoration.tanks.steel.SteelFluidTankRenderer;
 import com.drmangotea.tfmg.content.decoration.tanks.steel.SteelTankBlockEntity;
-import com.drmangotea.tfmg.content.electricity.DiagonalCableBlockEntity;
+import com.drmangotea.tfmg.content.electricity.content.power_transmission.cables.DiagonalCableBlockEntity;
 import com.drmangotea.tfmg.content.electricity.content.devices.electric_motor.ElectricMotorBlockEntity;
 import com.drmangotea.tfmg.content.electricity.content.devices.electric_pump.ElectricPumpBlockEntity;
 import com.drmangotea.tfmg.content.electricity.content.devices.generators.creative_generator.CreativeGeneratorBlockEntity;

@@ -33,6 +33,7 @@ public class TFMGEngineFuelTypes {
                 .speed(1)
                 .efficiency(1)
                 .torque(1)
+                .exhaustMultiplier(1.0f)
                 .build());
 
         register(ctx, GASOLINE, new EngineFuelType.Builder(TFMGTags.Fluids.GASOLINE.tag)

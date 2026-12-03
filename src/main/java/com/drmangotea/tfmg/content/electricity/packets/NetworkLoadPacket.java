@@ -12,7 +12,6 @@ import com.drmangotea.tfmg.content.electricity.simulation.Resistance;
 import com.drmangotea.tfmg.content.electricity.simulation.Transformer;
 import com.drmangotea.tfmg.registry.TFMGPackets;
 import com.simibubi.create.content.trains.graph.DimensionPalette;
-import net.createmod.catnip.data.Pair;
 import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -25,17 +24,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class NetworkLoadPacket implements ClientboundPacketPayload {
     public static final StreamCodec<FriendlyByteBuf, NetworkLoadPacket> STREAM_CODEC = StreamCodec.of((b, v) -> v.write(b), NetworkLoadPacket::new);
 	
-    public List<Pair<ResourceKey<Level>, ElectricalNetwork>> networks = new ArrayList<>();
+    public Map<ResourceKey<Level>, ElectricalNetwork> networks = new HashMap<>();
 
     public NetworkLoadPacket(List<ElectricalNetwork> networks) {
         networks.forEach(n -> {
             if (n.world instanceof ServerLevel level) {
-                this.networks.add(Pair.of(level.dimension(), n));
+                this.networks.put(level.dimension(), n);
             }
         });
     }
@@ -49,8 +50,6 @@ public class NetworkLoadPacket implements ClientboundPacketPayload {
             ResourceKey<Level> dimension = dimensions.decode(i);
 
             ElectricalNetwork network = new ElectricalNetwork(null);
-            network.id = buffer.readLong();
-            network.totalNodes = buffer.readInt();
 
             int memberCount = buffer.readInt();
 
@@ -59,7 +58,6 @@ public class NetworkLoadPacket implements ClientboundPacketPayload {
 
                 ResourceLocation id = buffer.readResourceLocation();
                 Direction direction = Direction.from3DDataValue(buffer.readInt());
-                // Direction direction = Direction.NORTH;
                 List<Direction> directions = new ArrayList<>();
                 int directionCount = buffer.readInt();
                 for (int k = 0; k < directionCount; k++) {
@@ -110,36 +108,24 @@ public class NetworkLoadPacket implements ClientboundPacketPayload {
 
             }
 
-            int connectionCount = buffer.readInt();
-            for (int j = 0; j < connectionCount; j++) {
-				network.connections.add(WireConnection.STREAM_CODEC.decode(buffer));
-            }
-            networks.add(Pair.of(dimension, network));
+            network.connections.addAll(WireConnection.STREAM_LIST_CODEC.decode(buffer));
+			
+            networks.put(dimension, network);
         }
     }
 
     public void write(FriendlyByteBuf buffer) {
         buffer.writeInt(networks.size());
         DimensionPalette dimensions = new DimensionPalette();
-        networks.forEach(n -> dimensions.encode(n.getFirst()));
+        networks.forEach((d, n) -> dimensions.encode(d));
         dimensions.send(buffer);
 
-        networks.forEach(a -> {
-
-            ElectricalNetwork network = a.getSecond();
-
-            buffer.writeLong(network.id);
-            buffer.writeInt(network.totalNodes);
-
-            int memberCount = network.members.size();
-            List<BlockPos> positions = network.members.keySet().stream().toList();
-            List<ElectricalProperties> properties = network.members.values().stream().toList();
-
-            buffer.writeInt(memberCount);
-
-            for (int i = 0; i < memberCount; i++) {
-                buffer.writeBlockPos(positions.get(i));
-                ElectricalProperties property = properties.get(i);
+        networks.forEach((a, network) -> {
+            buffer.writeInt(network.members.size());
+			
+            for (var entry : network.members.entrySet()) {
+                buffer.writeBlockPos(entry.getKey());
+                ElectricalProperties property = entry.getValue();
                 buffer.writeResourceLocation(property.getType().id());
 
                 //
@@ -176,34 +162,18 @@ public class NetworkLoadPacket implements ClientboundPacketPayload {
                 buffer.writeInt(transformers.size());
                 transformers.forEach(t -> buffer.writeDouble(t.turnsRatio));
             }
-            List<WireConnection> connections = network.connections;
-            int connectionCount = connections.size();
-            buffer.writeInt(connectionCount);
-            for (int i = 0; i < connectionCount; i++) {
-                WireConnection.STREAM_CODEC.encode(buffer, connections.get(i));
-            }
+			WireConnection.STREAM_LIST_CODEC.encode(buffer, network.connections);
         });
     }
 
     @Override
     public void handle(LocalPlayer player) {
-
-        ResourceKey<Level> playerDimension = player.level().dimension();
-
-        ElectricalNetwork network = null;
-        List<Pair<ResourceKey<Level>, ElectricalNetwork>> networks = this.networks;
-        //
-
-        for (Pair<ResourceKey<Level>, ElectricalNetwork> n : networks) {
-            if (n.getFirst() == playerDimension) {
-                network = n.getSecond();
-            }
-        }
-
-        if (network != null) {
-            ElectricalNetworkManager.getNetwork(player.level()).members.putAll(network.members);
-            ElectricalNetworkManager.getNetwork(player.level()).connections.addAll(network.connections);
-        }
+        ElectricalNetwork network = networks.get(player.level().dimension());
+		if (network == null) return;
+		
+		ElectricalNetwork present = ElectricalNetworkManager.getNetwork(player.level());
+		present.members.putAll(network.members);
+		present.connections.addAll(network.connections);
     }
 
     @Override
