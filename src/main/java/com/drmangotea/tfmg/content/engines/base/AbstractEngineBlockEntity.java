@@ -151,7 +151,7 @@ public abstract class AbstractEngineBlockEntity extends GeneratingKineticBlockEn
     }
 
 	public void manageFuelAndExhaust() {
-        exhaustTank.forceFill(new FluidStack(exhaustFluid(), getFuelConsumption()), IFluidHandler.FluidAction.EXECUTE);
+        exhaustTank.forceFill(new FluidStack(exhaustFluid(), getExhaustMultiplier()), IFluidHandler.FluidAction.EXECUTE);
         fuelTank.forceDrain(getFuelConsumption(), IFluidHandler.FluidAction.EXECUTE);
         if (fuelTank.isEmpty())
             updateRotation();
@@ -192,6 +192,10 @@ public abstract class AbstractEngineBlockEntity extends GeneratingKineticBlockEn
 		return getFuelType().map(EngineFuelType::exhaust)
 			.orElseGet(TFMGFluids.CARBON_DIOXIDE::getSource);
 	}
+
+    public float exhaustMultiplier() {
+        return getFuelType().map(EngineFuelType::exhaustMultiplier).orElse(1.0f);
+    }
 	
     public Optional<EngineFuelType> getFuelType() {
         if (this.level == null) return Optional.empty();
@@ -263,6 +267,7 @@ public abstract class AbstractEngineBlockEntity extends GeneratingKineticBlockEn
     }
 
     public abstract int getFuelConsumption();
+    public abstract int getExhaustMultiplier();
 
     public void neighbourChanged() {
         if (level == null)

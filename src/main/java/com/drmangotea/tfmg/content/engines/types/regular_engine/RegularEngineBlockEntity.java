@@ -387,6 +387,7 @@ public class RegularEngineBlockEntity extends AbstractSmallEngineBlockEntity {
         TFMGTexts.Engine.signal((int) (highestSignal * 15)).forGoggles(tooltip, 1);
         TFMGTexts.Engine.torque(torque).forGoggles(tooltip, 1);
         TFMGTexts.Engine.fuelConsumption(getFuelConsumption()).forGoggles(tooltip, 1);
+        TFMGTexts.Engine.exhaustMultiplier(getExhaustMultiplier()).forGoggles(tooltip, 1);
         if (oil > 0) {
             TFMGTexts.Engine.oil(oil).forGoggles(tooltip);
         }

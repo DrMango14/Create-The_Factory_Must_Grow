@@ -125,7 +125,17 @@ public abstract class AbstractSmallEngineBlockEntity extends AbstractEngineBlock
         float oilModifier = oil > 0 ? 0.7f : 1f;
         float coolingFluidModifier = coolingFluid > 0 ? 0.7f : 1f;
 
-		return (int) ((5f/6f * (1 / efficiencyModifier()) * getSpeedEfficiency() * highestSignal * oilModifier * coolingFluidModifier * (engineLength() + 1)));
+        float consumptionAmount = ((5f/6f * (1 / efficiencyModifier()) * getSpeedEfficiency() * highestSignal * oilModifier * coolingFluidModifier * (engineLength() + 1)));
+
+        return (int) Math.max(1, consumptionAmount);
+    }
+
+    public int getExhaustMultiplier(){
+        if (rpm == 0) return 0;
+        
+        float exhaustAmount = getFuelConsumption() * exhaustMultiplier();
+
+        return (int) Math.max(1, exhaustAmount);
     }
 
     public void detachEngines() {}
