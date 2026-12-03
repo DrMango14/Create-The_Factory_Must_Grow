@@ -14,6 +14,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.List;
+
 public record WireConnection (
 	NodePos node1,
 	NodePos node2,
@@ -26,7 +28,7 @@ public record WireConnection (
 	}
 	
 	public boolean connectedTo(BlockPos pos) {
-		return node1.position() == pos || node2.position() == pos;
+		return pos.equals(node1.position()) || pos.equals(node2.position());
 	}
 	
 	//just to prettify the codecs tbh
@@ -41,6 +43,8 @@ public record WireConnection (
 		ByteBufCodecs.BOOL, WireConnection::render,
 		WireConnection::new
 	);
+	
+	public static StreamCodec<ByteBuf, List<WireConnection>> STREAM_LIST_CODEC = STREAM_CODEC.apply(ByteBufCodecs.list());
 	
 	public static Codec<WireConnection> CODEC = RecordCodecBuilder.create(i -> i.group(
 		NodePos.CODEC.fieldOf("Node1").forGetter(WireConnection::node1),

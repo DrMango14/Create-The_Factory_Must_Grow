@@ -53,8 +53,9 @@ public class ElectricLightBlockEntity extends SmartBlockEntity implements IElect
         if (!hasSignal && current > 1E-3) {
             glow.chase(current * 90, 0.1, LerpedFloat.Chaser.EXP);
             glow.tickChaser();
-            //if (Math.min(current * 30, 15) != getBlockState().getValue(LIGHT))
-            //    level.setBlock(getBlockPos(), getBlockState().setValue(LIGHT, (int) Math.min(current * 30, 15)), 2);
+			int light = (int) Math.min(current * 30, 15);
+            if (light != getBlockState().getValue(LIGHT))
+                level.setBlock(getBlockPos(), getBlockState().setValue(LIGHT, light), 2);
         } else {
             if (getBlockState().getValue(LIGHT) != 0)
                 level.setBlock(getBlockPos(), getBlockState().setValue(LIGHT, 0), 2);

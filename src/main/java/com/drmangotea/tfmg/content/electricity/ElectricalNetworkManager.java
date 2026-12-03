@@ -10,7 +10,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 public class ElectricalNetworkManager {
     public static Map<LevelAccessor, ElectricalNetwork> networks = new HashMap<>();
@@ -29,16 +28,6 @@ public class ElectricalNetworkManager {
 
     public static void handleNetworkUpdate(ServerTickEvent.Post event) {
 
-    }
-
-    public static LevelAccessor getWorldFromNetwork(ElectricalNetwork network) {
-
-        for (Map.Entry<LevelAccessor, ElectricalNetwork> entry : networks.entrySet()) {
-            if (Objects.equals(network, entry.getValue())) {
-                return entry.getKey();
-            }
-        }
-        return null;
     }
 
     public static void playerLogin(Player player) {

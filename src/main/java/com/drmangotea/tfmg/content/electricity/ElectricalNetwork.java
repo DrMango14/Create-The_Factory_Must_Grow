@@ -10,29 +10,27 @@ import net.minecraft.world.level.LevelAccessor;
 import java.util.*;
 
 public class ElectricalNetwork {
+	//constants
     public static final double FREQUENCY = 50.0;
-    public static final double OMEGA = 2.0 * Math.PI * FREQUENCY;
+    public static final double OMEGA = Math.TAU * FREQUENCY;
 
-    public List<ElectricalNode> nodes = new ArrayList<>();
-    public List<Resistance> resistors = new ArrayList<>();
-    private final List<Capacitance> capacitors = new ArrayList<>();
-    private final List<Inductance> inductors = new ArrayList<>();
-    private List<IdealVoltageSource> sources = new ArrayList<>();
-
-    public List<Transformer> transformers = new ArrayList<>();
-
-    public List<ElectricalNode> finalNodes = new ArrayList<>();
-    public List<Resistance> finalResistors = new ArrayList<>();
-    public List<IdealVoltageSource> finalSources = new ArrayList<>();
-
-    public List<Transformer> finalTransformers = new ArrayList<>();
-
-    public int updateInTicks = -1;
-
-    public long id;
-    public int totalNodes = 150;
+	//solving
+	public List<ElectricalNode> nodes = new ArrayList<>();
+	private List<Resistance> resistors = new ArrayList<>();
+    //private final List<Capacitance> capacitors = new ArrayList<>();
+    //private final List<Inductance> inductors = new ArrayList<>();
+	private List<IdealVoltageSource> sources = new ArrayList<>();
+	private List<Transformer> transformers = new ArrayList<>();
+	
+	private List<ElectricalNode> finalNodes = new ArrayList<>();
+	private List<Resistance> finalResistors = new ArrayList<>();
+	private List<IdealVoltageSource> finalSources = new ArrayList<>();
+	private List<Transformer> finalTransformers = new ArrayList<>();
+	
+	//properties
     public Map<BlockPos, ElectricalProperties> members = new HashMap<>();
-    public List<WireConnection> connections = new ArrayList<>();
+	//need to make sure that the connections list is always modifiable
+    public final List<WireConnection> connections = new ArrayList<>();
 
     public LevelAccessor world;
 
@@ -56,11 +54,6 @@ public class ElectricalNetwork {
 
     public void addMember(BlockPos pos, ElectricalProperties properties) {
         members.put(pos, properties);
-    }
-
-    private int find(int[] parent, int i) {
-        if (parent[i] == i) return i;
-        return parent[i] = find(parent, parent[i]);
     }
     
 	public void setVoltageGen(BlockPos pos, int voltage) {
@@ -125,8 +118,7 @@ public class ElectricalNetwork {
         update();
     }
 
-
-    public void addComponents() {
+	private void addComponents() {
         nodes = new ArrayList<>();
         resistors = new ArrayList<>();
         sources = new ArrayList<>();
@@ -149,7 +141,6 @@ public class ElectricalNetwork {
             node.networkId = i;
         }
 
-
         components.forEach(c -> {
             if (c instanceof Resistance r) {
                 resistors.add(r);
@@ -161,13 +152,11 @@ public class ElectricalNetwork {
 
                     sources.add(v);
             }
-            if (c instanceof Transformer t&&t.turnsRatio!=0) {
+            if (c instanceof Transformer t && t.turnsRatio!=0) {
                 transformers.add(t);
-                //    connections.add(new WireConnection((ConnectableElectricalNode) t.pB, (ConnectableElectricalNode) t.sB,1,false));
             }
         });
     }
-
 
     public MergedNode getMergedNode(ElectricalNode node) {
 
@@ -179,6 +168,13 @@ public class ElectricalNetwork {
 
         return null;
     }
+	
+	private ElectricalNode getMergedIfPresent(ElectricalNode node) {
+		if (node == null) return null;
+		if (finalNodes.contains(node)) return node;
+		
+		return getMergedNode(node);
+	}
 
     public MergedNode mergeNodes(ElectricalNode node1, ElectricalNode node2, int count) {
         MergedNode mergedNode = new MergedNode(node1.pos.position(), -1 + count);
@@ -205,9 +201,7 @@ public class ElectricalNetwork {
         return mergedNode;
     }
 
-    public void addConnections() {
-
-
+    private void addConnections() {
         finalNodes = new ArrayList<>(nodes);
         finalResistors = new ArrayList<>();
         finalSources = new ArrayList<>();
@@ -215,81 +209,34 @@ public class ElectricalNetwork {
 
         int count = 0;
         for (WireConnection connection : connections) {
-            ElectricalNode node1 = getNode(connection.node1()).orElse(null);
-            ElectricalNode node2 = getNode(connection.node2()).orElse(null);
+            ElectricalNode node1 = getMergedIfPresent(getNode(connection.node1()).orElse(null));
+            ElectricalNode node2 = getMergedIfPresent(getNode(connection.node2()).orElse(null));
 			
-			if (node1 == null || node2 == null) return;
-
-            boolean isNode1Merged = !finalNodes.contains(node1);
-            boolean isNode2Merged = !finalNodes.contains(node2);
-            if (isNode1Merged) {
-				ElectricalNode merge = getMergedNode(node1);
-				if (merge != null) node1 = merge;
-            }
-            if (isNode2Merged) {
-				ElectricalNode merge = getMergedNode(node1);
-				if (merge != null) node2 = merge;
-            }
+			if (node1 == null || node2 == null) continue;
 
             MergedNode mergedNode = mergeNodes(node1, node2, count);
             count--;
             finalNodes.add(mergedNode);
-
-
         }
 
         for (Resistance resistor : resistors) {
-            ElectricalNode node1 = resistor.nodeA;
-            ElectricalNode node2 = resistor.nodeB;
-
-            boolean isNode1Merged = !finalNodes.contains(node1);
-            boolean isNode2Merged = !finalNodes.contains(node2);
-            if (isNode1Merged) {
-                node1 = getMergedNode(node1);
-            }
-            if (isNode2Merged) {
-                node2 = getMergedNode(node2);
-            }
+            ElectricalNode node1 = getMergedIfPresent(resistor.nodeA);
+            ElectricalNode node2 = getMergedIfPresent(resistor.nodeB);
+			
             finalResistors.add(new Resistance(node1, node2, resistor.resistance, resistor.localId, resistor.pos));
         }
         for (Transformer transformer : transformers) {
-            ElectricalNode node1 = transformer.pA;
-            ElectricalNode node2 = transformer.pB;
+            ElectricalNode node1 = getMergedIfPresent(transformer.pA);
+            ElectricalNode node2 = getMergedIfPresent(transformer.pB);
 
-            ElectricalNode snode1 = transformer.sA;
-            ElectricalNode snode2 = transformer.sB;
+            ElectricalNode snode1 = getMergedIfPresent(transformer.sA);
+            ElectricalNode snode2 = getMergedIfPresent(transformer.sB);
 
-            boolean isNode1Merged = !finalNodes.contains(node1);
-            boolean isNode2Merged = !finalNodes.contains(node2);
-            boolean isNodeS1Merged = !finalNodes.contains(snode1);
-            boolean isNodeS2Merged = !finalNodes.contains(snode2);
-            if (isNode1Merged) {
-                node1 = getMergedNode(node1);
-            }
-            if (isNode2Merged) {
-                node2 = getMergedNode(node2);
-            }
-            if (isNodeS1Merged) {
-                snode1 = getMergedNode(snode1);
-            }
-            if (isNodeS2Merged) {
-                snode2 = getMergedNode(snode2);
-            }
             finalTransformers.add(new Transformer(node1, node2, snode1, snode2, transformer.L1, transformer.turnsRatio, transformer.k, transformer.id, transformer.pos));
         }
         for (IdealVoltageSource source : sources) {
-            ElectricalNode node1 = source.nodeA;
-            ElectricalNode node2 = source.nodeB;
-
-            boolean isNode1Merged = !finalNodes.contains(node1);
-            boolean isNode2Merged = !finalNodes.contains(node2);
-            if (isNode1Merged) {
-                node1 = getMergedNode(node1);
-            }
-            if (isNode2Merged) {
-                node2 = getMergedNode(node2);
-            }
-
+            ElectricalNode node1 = getMergedIfPresent(source.nodeA);
+            ElectricalNode node2 = getMergedIfPresent(source.nodeB);
 
             finalSources.add(new IdealVoltageSource(node1, node2, source.amplitude, (int) source.power, source.phaseOffset, source.id, source.pos));
         }
@@ -306,9 +253,7 @@ public class ElectricalNetwork {
 
     public void removeConnections(IElectric be) {
 		BlockPos pos = be.getPos();
-		connections = connections.stream().filter(
-			c -> !c.connectedTo(pos)
-		).toList();
+		connections.removeIf(c -> c.connectedTo(pos));
     }
 
 
@@ -348,33 +293,28 @@ public class ElectricalNetwork {
 
         addComponents();
         addConnections();
-        totalNodes = finalNodes.size();
         optimize();
 
-
         solve();
-
-
+		sendDataToMembers();
     }
 
-    public void optimize() {
+    private void optimize() {
 
     }
 
     public void sendDataToMembers() {
-		LevelAccessor level = ElectricalNetworkManager.getWorldFromNetwork(this);
-		if (level == null) return;
+		if (world == null) return;
         new HashMap<>(members).forEach((pos, o) -> {
             if (o.needsUpdateData()) {
-                if (level.getBlockEntity(pos) instanceof IElectric be) {
+                if (world.getBlockEntity(pos) instanceof IElectric be) {
 					be.onUpdated();
                 }
             }
         });
     }
 
-    public void solve() {
-
+	private void solve() {
         List<ElectricalComponent> components = new ArrayList<>();
 
         components.addAll(finalResistors);
@@ -423,13 +363,8 @@ public class ElectricalNetwork {
 
 
         for (ElectricalNode n : activeNodeList) {
-
-
             nodeVoltages.put(n.networkId, V[n.networkId]);
         }
-
-
-        sendDataToMembers();
     }
 
 
