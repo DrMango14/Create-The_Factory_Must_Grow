@@ -34,7 +34,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -86,7 +85,7 @@ public class DistillationControllerBlockEntity extends SmartBlockEntity implemen
     @Override
     public void remove() {
         super.remove();
-        if (level == null)
+        if (level == null || !(getBlockState().getBlock() instanceof DistillationControllerBlock))
             return;
         SteelTankBlock.updateTowerState(level, getBlockPos().relative(getFacing(getBlockState()).getOpposite()),false,false);
     }
@@ -116,6 +115,8 @@ public class DistillationControllerBlockEntity extends SmartBlockEntity implemen
 	@Override
 	public void onLoad() {
 		super.onLoad();
+		if (level == null || !(getBlockState().getBlock() instanceof DistillationControllerBlock))
+			return;
 		SteelTankBlock.updateTowerState(level, getBlockPos().relative(getFacing(getBlockState()).getOpposite()),true,false);
 		if (level instanceof ServerLevel serverLevel)
 			CatnipServices.NETWORK.sendToClientsTrackingChunk(serverLevel, new ChunkPos(getBlockPos()),new DistillationTowerPacket(getBlockPos(),getBlockPos().relative(getFacing(getBlockState()).getOpposite()),true));
@@ -137,93 +138,105 @@ public class DistillationControllerBlockEntity extends SmartBlockEntity implemen
         return recipeholder.value();
     }
 
+    private void resetRecipe() {
+        currentRecipe = null;
+        timer = 0;
+        recipeDuration = -1;
+        setChanged();
+        sendData();
+    }
+
     public void manageRecipe(SteelTankBlockEntity controllerBe) {
         if (level == null || currentRecipe == null || level.isClientSide && !isVirtual())
             return;
-        if (outputs.isEmpty() || controllerBe.activeHeat == 0)
+        if (!currentRecipe.matches(tank, outputs.size())) {
+            resetRecipe();
+            return;
+        }
+        if (controllerBe == null || controllerBe.isRemoved() || !controllerBe.isController()
+                || !controllerBe.isDistillationTower || controllerBe.activeHeat <= 0
+                || controllerBe.getHeight() < outputs.size() * 2
+                || (outputs.size() > 3 && ((FluidTankBlockEntityAccessor) controllerBe).tfmg$getWidth() < 2))
             return;
 
-        if (timer >= currentRecipe.getProcessingDuration()) {
-            DistillationRecipe activeRecipe = currentRecipe;
-
-            int toDrain = activeRecipe.getInputFluid().amount();
-            int maxOutput = tank.drain(toDrain, IFluidHandler.FluidAction.SIMULATE).getAmount();
-            if (maxOutput < toDrain)
-                return;
-
-            if (activeRecipe.getFluidResults().toArray().length != outputs.size())
-                return;
-
-            if (controllerBe.isController()) {
-                if (controllerBe.getHeight() < outputs.size() * 2 || (((FluidTankBlockEntityAccessor) controllerBe).tfmg$getWidth() < 2 && outputs.size() > 3))
-                    return;
-            }  else {
-                if (controllerBe.getControllerBE() != null)
-                    if (controllerBe.getControllerBE().getHeight() < outputs.size() * 2 || ((FluidTankBlockEntityAccessor) controllerBe.getControllerBE()).tfmg$getWidth() < 2)
-                        return;
-            }
-
-            for (DistillationOutputBlockEntity output : outputs.stream().map(this::getOutput).toList()) {
-                if (output == null)
-                    continue;
-                if (output.tank.getSpace() == 0 && output.mode.get() == DistillationOutputBlockEntity.DistillationOutputMode.KEEP_FLUID)
-                    return;
-            }
-
-            int numero = 0;
-            for (DistillationOutputBlockEntity output : outputs.stream().map(this::getOutput).toList()) {
-                if (output == null)
-                    continue;
-                FluidStack fluidStack = activeRecipe.getFluidResults().get(numero);
-                FluidStack result = new FluidStack(fluidStack.getFluidHolder(), fluidStack.getAmount());
-                if (fluidStack.isEmpty())
-                    break;
-                if (output.tank.forceFill(result, IFluidHandler.FluidAction.SIMULATE) > output.tank.getCapacity() && output.mode.get() == DistillationOutputBlockEntity.DistillationOutputMode.KEEP_FLUID)
-                    break;
-                output.tank.forceFill(result, IFluidHandler.FluidAction.EXECUTE);
-                numero++;
-            }
-            tank.drain(toDrain, IFluidHandler.FluidAction.EXECUTE);
-            currentRecipe = null;
-            timer = 0;
-            recipeDuration = -1;
-        } else {
-            timer+= controllerBe.activeHeat;
+        if (timer < currentRecipe.getProcessingDuration()) {
+            timer += controllerBe.activeHeat;
+            setChanged();
             sendData();
+            return;
         }
+
+        // A pipe or outlet may have been removed since the last lazy tick.
+        refreshOutputs();
+        if (currentRecipe == null)
+            return;
+        var results = currentRecipe.getFluidResults();
+        List<DistillationOutputBlockEntity> destinations = new ArrayList<>(outputs.size());
+        for (int i = 0; i < outputs.size(); i++) {
+            DistillationOutputBlockEntity output = getOutput(outputs.get(i));
+            FluidStack result = results.get(i);
+            if (output == null || output.isRemoved() || result.isEmpty())
+                return;
+            // The void option allows overflow, not mixing different products.
+            if (!output.tank.isEmpty() && !FluidStack.isSameFluidSameComponents(output.tank.getFluid(), result))
+                return;
+            if (output.mode.get() == DistillationOutputBlockEntity.DistillationOutputMode.KEEP_FLUID
+                    && output.tank.forceFill(result, IFluidHandler.FluidAction.SIMULATE) != result.getAmount())
+                return;
+            destinations.add(output);
+        }
+
+        // Check the whole batch before writing even the first fraction.
+        int toDrain = currentRecipe.getInputFluid().amount();
+        if (tank.drain(toDrain, IFluidHandler.FluidAction.SIMULATE).getAmount() != toDrain)
+            return;
+        for (int i = 0; i < destinations.size(); i++)
+            destinations.get(i).tank.forceFill(results.get(i).copy(), IFluidHandler.FluidAction.EXECUTE);
+        tank.drain(toDrain, IFluidHandler.FluidAction.EXECUTE);
+        resetRecipe();
+    }
+
+    @Nullable
+    private SteelTankBlockEntity getTankController() {
+        if (level == null || !(getBlockState().getBlock() instanceof DistillationControllerBlock))
+            return null;
+        BlockPos behind = getBlockPos().relative(getFacing(getBlockState()).getOpposite());
+        if (!level.isLoaded(behind) || !(level.getBlockEntity(behind) instanceof SteelTankBlockEntity part) || part.isRemoved())
+            return null;
+        SteelTankBlockEntity controller = part.getControllerBE();
+        return controller != null && !controller.isRemoved() && controller.isController() ? controller : null;
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (level == null) return;
-
-        BlockEntity beBehind = level.getBlockEntity(getBlockPos().relative(getFacing(getBlockState()).getOpposite()));
-        if (beBehind instanceof SteelTankBlockEntity be) {
-            SteelTankBlockEntity controllerBe = be.getControllerBE() == null ? be : be.getControllerBE();
-            manageRecipe(controllerBe);
-        }
+        if (level == null || isRemoved()) return;
 
         if (updateCapability) {
             updateCapability = false;
             refreshCapability();
         }
 
-        if (refreshOutputs) {
-            refreshOutputs();
-            refreshOutputs = false;
+        if (!level.isClientSide || isVirtual()) {
+            if (refreshOutputs) {
+                refreshOutputs();
+                refreshOutputs = false;
+            }
+            if (currentRecipe != null)
+                manageRecipe(getTankController());
         }
-
         manageDialRendering();
     }
 
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if (currentRecipe == null) {
+        if (level == null || isRemoved() || level.isClientSide && !isVirtual())
+            return;
+        refreshOutputs();
+        refreshOutputs = false;
+        if (currentRecipe == null)
             currentRecipe = findRecipe();
-        }
-        refreshOutputs = true;
     }
 
     protected void onFluidStackChanged(FluidStack newFluidStack) {
@@ -240,10 +253,8 @@ public class DistillationControllerBlockEntity extends SmartBlockEntity implemen
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         if (level == null)
             return false;
-        BlockEntity beBehind = level.getBlockEntity(getBlockPos().relative(getFacing(getBlockState()).getOpposite()));
-        if (beBehind instanceof SteelTankBlockEntity be) {
-            SteelTankBlockEntity controllerBe = be.getControllerBE() == null ? be : be.getControllerBE();
-
+        SteelTankBlockEntity controllerBe = getTankController();
+        if (controllerBe != null) {
             TFMGTexts.header("distillation_tower").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
             TFMGTexts.progress(timer, recipeDuration).forGoggles(tooltip, 1);
             TFMGTexts.Distillation.level(controllerBe.activeHeat).forGoggles(tooltip, 1);
@@ -281,9 +292,10 @@ public class DistillationControllerBlockEntity extends SmartBlockEntity implemen
             }
             checkedPos = checkedPos.above();
         }
-        this.outputs = outputs;
-        this.sendData();
-        this.setChanged();
+        if (!this.outputs.equals(outputs)) {
+            this.outputs = outputs;
+            resetRecipe();
+        }
     }
 
     @Override
@@ -301,6 +313,7 @@ public class DistillationControllerBlockEntity extends SmartBlockEntity implemen
 
     @Override
     public void write(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
+        super.write(compound, registries, clientPacket);
         compound.put("TankContent", tank.writeToNBT(registries,new CompoundTag()));
         compound.putInt("OutputCount", outputs.size());
         for (int i = 0; i < outputs.size(); i++) {

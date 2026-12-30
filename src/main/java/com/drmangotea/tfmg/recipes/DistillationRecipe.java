@@ -62,25 +62,20 @@ public class DistillationRecipe extends StandardProcessingRecipe<DistillationRec
     }
 
     public int getOutputCount(DistillationRecipe recipe){
-        return recipe.fluidResults.toArray().length;
+        return recipe.fluidResults.size();
     }
 
     public boolean matches(FluidTank inv, int outputs) {
-        int neededOutputs = fluidIngredients.toArray().length;
-        if(outputs != neededOutputs)
-            return false;
-        if (inv.getFluidInTank(0).getAmount()==0)
-            return false;
-        return fluidIngredients.getFirst().test(inv.getFluidInTank(0));
+        return matches(inv.getFluidInTank(0), outputs);
+    }
+
+    private boolean matches(FluidStack fluid, int outputs) {
+        return !fluid.isEmpty() && outputs > 0 && outputs == fluidResults.size()
+                && fluidIngredients.size() == 1 && getInputFluid().test(fluid);
     }
 
     @Override
     public boolean matches(DistillationRecipeInput input, Level pLevel) {
-        int neededOutputs = fluidResults.toArray().length;
-        if(input.outputs != neededOutputs)
-            return false;
-        if (input.fluid.getAmount() == 0)
-            return false;
-        return fluidIngredients.getFirst().test(input.fluid);
+        return matches(input.fluid, input.outputs);
     }
 }

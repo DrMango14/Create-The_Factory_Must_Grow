@@ -47,14 +47,12 @@ public class DistillationControllerBlock extends TFMGHorizontalDirectionalBlock 
 
     @Override
     public boolean canSurvive(BlockState pState, LevelReader pLevel, BlockPos pPos) {
-        if(!SteelTankBlock.updateTowerState((Level) pLevel, pPos.relative(getFacing(pState).getOpposite()),true,true))
+        if (!(pLevel instanceof Level level) || !super.canSurvive(pState, pLevel, pPos))
             return false;
-
-
-        return super.canSurvive(pState, pLevel, pPos);
+        // An existing controller is allowed to find its own assembled tower.
+        boolean placing = !pLevel.getBlockState(pPos).is(this);
+        return SteelTankBlock.updateTowerState(level, pPos.relative(getFacing(pState).getOpposite()), placing, true);
     }
-
-
 
     public static Direction getFacing(BlockState state){
         return state.getValue(FACING);

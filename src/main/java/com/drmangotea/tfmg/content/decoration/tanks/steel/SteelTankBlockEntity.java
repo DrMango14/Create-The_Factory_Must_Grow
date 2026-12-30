@@ -8,6 +8,7 @@
 package com.drmangotea.tfmg.content.decoration.tanks.steel;
 
 import com.drmangotea.tfmg.content.decoration.tanks.TFMGFluidTankBlockEntity;
+import com.drmangotea.tfmg.content.machinery.oil_processing.distillation_tower.controller.DistillationControllerBlock;
 import com.drmangotea.tfmg.mixin.accessor.FluidTankBlockEntityAccessor;
 import com.drmangotea.tfmg.registry.TFMGBlockEntities;
 import com.drmangotea.tfmg.registry.TFMGBlocks;
@@ -92,7 +93,7 @@ public class SteelTankBlockEntity extends TFMGFluidTankBlockEntity implements IH
 	@Override
 	public SteelTankBlockEntity getControllerBE() {
 		if (isController()) return this;
-		if (level != null && level.getBlockEntity(controller) instanceof SteelTankBlockEntity be)
+		if (level != null && level.isLoaded(controller) && level.getBlockEntity(controller) instanceof SteelTankBlockEntity be)
 			return be;
 		return null;
 	}
@@ -131,7 +132,7 @@ public class SteelTankBlockEntity extends TFMGFluidTankBlockEntity implements IH
     public void updateBoilerState() {
         if (level == null)
             return;
-        if (!isController() || getControllerBE() == null) return;
+        if (!isController() || isRemoved()) return;
         boolean changed = evaluate();
         if (changed) {
             if (isDistillationTower) setWindows(false);
@@ -145,25 +146,33 @@ public class SteelTankBlockEntity extends TFMGFluidTankBlockEntity implements IH
     }
 	
     public boolean evaluate() {
-        if (level == null)
+        if (level == null || !isController() || isRemoved())
             return false;
         boolean hadController = isDistillationTower;
         boolean foundController = false;
-        BlockPos pos1 = controller == null ? getBlockPos() : controller;
-        for (int Y = 0; Y < getControllerBE().height; Y++) { for (int X = 0; X < getControllerBE().width; X++) { for (int Z = 0; Z < getControllerBE().width; Z++) {
-			BlockPos pos = pos1.offset(X, Y, Z);
-			BlockState blockState = level.getBlockState(pos);
-			if (!isTank(blockState)) continue;
-			for (Direction d : Iterate.directions) {
-				BlockPos attachedPos = pos.relative(d);
-				BlockState attachedState = level.getBlockState(attachedPos);
-
-				if (attachedState.is(TFMGBlocks.STEEL_DISTILLATION_CONTROLLER.get())) {
-					if (!foundController) { foundController = true; }
-					else level.destroyBlock(attachedPos, true);
-				}
-			}
-		}}}
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    BlockPos pos = worldPosition.offset(x, y, z);
+                    if (!level.isLoaded(pos))
+                        return false;
+                    if (!isTank(level.getBlockState(pos)))
+                        continue;
+                    for (Direction direction : Iterate.horizontalDirections) {
+                        BlockPos attachedPos = pos.relative(direction);
+                        if (!level.isLoaded(attachedPos))
+                            continue;
+                        BlockState attached = level.getBlockState(attachedPos);
+                        if (!attached.is(TFMGBlocks.STEEL_DISTILLATION_CONTROLLER.get())
+                                || DistillationControllerBlock.getFacing(attached) != direction)
+                            continue;
+                        if (foundController && !level.isClientSide)
+                            level.destroyBlock(attachedPos, true);
+                        foundController = true;
+                    }
+                }
+            }
+        }
         isDistillationTower = foundController;
         return hadController != foundController;
     }
@@ -178,16 +187,16 @@ public class SteelTankBlockEntity extends TFMGFluidTankBlockEntity implements IH
     }
 	
     public void updateTemperature() {
-        if (level == null)
+        if (level == null || !isController() || isRemoved())
             return;
         int prevHeat = activeHeat;
         activeHeat = 0;
-        BlockPos pos1 = controller == null ? getBlockPos() : controller;
-        SteelTankBlockEntity be = getControllerBE() == null ? this : getControllerBE();
 
-        for (int xOffset = 0; xOffset < be.width; xOffset++) {
-            for (int zOffset = 0; zOffset < be.width; zOffset++) {
-                BlockPos pos = pos1.offset(xOffset, -1, zOffset);
+        for (int xOffset = 0; xOffset < width; xOffset++) {
+            for (int zOffset = 0; zOffset < width; zOffset++) {
+                BlockPos pos = worldPosition.offset(xOffset, -1, zOffset);
+                if (!level.isLoaded(pos))
+                    continue;
                 BlockState blockState = level.getBlockState(pos);
                 float heat = BoilerHeater.findHeat(level, pos, blockState);
                 if (heat > 0) {
@@ -211,12 +220,12 @@ public class SteelTankBlockEntity extends TFMGFluidTankBlockEntity implements IH
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         SteelTankBlockEntity controllerBE = getControllerBE();
-		if (controllerBE == null) controllerBE = this;
-        if (level == null || controllerBE.isDistillationTower)
+        if (level == null || controllerBE == null || controllerBE.isRemoved()
+                || !controllerBE.isController() || controllerBE.isDistillationTower)
             return false;
 
-        return containedFluidTooltip(tooltip, isPlayerSneaking,
-                level.getCapability(Capabilities.FluidHandler.BLOCK, controllerBE.getBlockPos(), null));
+        var handler = level.getCapability(Capabilities.FluidHandler.BLOCK, controllerBE.getBlockPos(), null);
+        return handler != null && containedFluidTooltip(tooltip, isPlayerSneaking, handler);
     }
 
     @Override

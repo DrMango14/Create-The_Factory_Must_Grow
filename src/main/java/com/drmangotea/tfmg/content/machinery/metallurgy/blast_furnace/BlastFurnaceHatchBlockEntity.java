@@ -99,29 +99,31 @@ public class BlastFurnaceHatchBlockEntity extends SmartBlockEntity implements IH
     }
 
     public void fillFurnace(BlastFurnaceOutputBlockEntity blastFurnaceOutput) {
-        if (blastFurnaceOutput.multiblock.getTopHatch() != null && blastFurnaceOutput.multiblock.getTopHatch().equals(getBlockPos())) {
-            if (!inputInventory.isEmpty()
-                    && (blastFurnaceOutput.inputInventory.getStackInSlot(0).isEmpty() || ItemStack.isSameItemSameComponents(inputInventory.getStackInSlot(0), blastFurnaceOutput.inputInventory.getStackInSlot(0)))
-                    && blastFurnaceOutput.inputInventory.getStackInSlot(0).getCount() < blastFurnaceOutput.inputInventory.getSlotLimit(0)) {
-                int toExtract = Math.min(blastFurnaceOutput.inputInventory.getSlotLimit(0) - blastFurnaceOutput.inputInventory.getStackInSlot(0).getCount(), inputInventory.getStackInSlot(0).getCount());
-                ItemStack toPlace = inputInventory.getStackInSlot(0).copyWithCount(blastFurnaceOutput.inputInventory.getStackInSlot(0).getCount() + toExtract);
-                inputInventory.extractItem(0, toExtract, false);
-                blastFurnaceOutput.inputInventory.setItem(0, toPlace);
-            }
-            if (!fluxInventory.isEmpty()
-                    && (blastFurnaceOutput.fluxInventory.getStackInSlot(0).isEmpty() || ItemStack.isSameItemSameComponents(fluxInventory.getStackInSlot(0), blastFurnaceOutput.fluxInventory.getStackInSlot(0)))
-                    && blastFurnaceOutput.fluxInventory.getStackInSlot(0).getCount() < blastFurnaceOutput.fluxInventory.getSlotLimit(0)) {
-                int toExtract = Math.min(blastFurnaceOutput.fluxInventory.getSlotLimit(0) - blastFurnaceOutput.fluxInventory.getStackInSlot(0).getCount(), fluxInventory.getStackInSlot(0).getCount());
-                ItemStack toPlace = fluxInventory.getStackInSlot(0).copyWithCount(blastFurnaceOutput.fluxInventory.getStackInSlot(0).getCount() + toExtract);
-                fluxInventory.extractItem(0, toExtract, false);
-                blastFurnaceOutput.fluxInventory.setItem(0, toPlace);
-            }
-            if (!fuelInventory.isEmpty()) {
-                int toExtract = Math.min(BlastFurnaceOutputBlockEntity.STORAGE_SPACE - blastFurnaceOutput.fuel, fuelInventory.getStackInSlot(0).getCount());
-                fuelInventory.extractItem(0, toExtract, false);
-                blastFurnaceOutput.addFuel(toExtract);
-            }
+        if (!getBlockPos().equals(blastFurnaceOutput.multiblock.getTopHatch()))
+            return;
+
+        transfer(inputInventory, blastFurnaceOutput.inputInventory);
+        transfer(fluxInventory, blastFurnaceOutput.fluxInventory);
+        int space = BlastFurnaceOutputBlockEntity.STORAGE_SPACE - blastFurnaceOutput.fuel;
+        if (space > 0 && !fuelInventory.isEmpty()) {
+            ItemStack extracted = fuelInventory.extractItem(0, space, false);
+            if (!extracted.isEmpty())
+                blastFurnaceOutput.addFuel(extracted.getCount());
         }
+    }
+
+    private static void transfer(SmartInventory source, SmartInventory destination) {
+        ItemStack incoming = source.getStackInSlot(0);
+        ItemStack stored = destination.getStackInSlot(0);
+        if (incoming.isEmpty() || !stored.isEmpty() && !ItemStack.isSameItemSameComponents(incoming, stored))
+            return;
+
+        int space = Math.min(destination.getSlotLimit(0), incoming.getMaxStackSize()) - stored.getCount();
+        if (space <= 0)
+            return;
+        ItemStack extracted = source.extractItem(0, space, false);
+        if (!extracted.isEmpty())
+            destination.setItem(0, extracted.copyWithCount(stored.getCount() + extracted.getCount()));
     }
 
     @Override

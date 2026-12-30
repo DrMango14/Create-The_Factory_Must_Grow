@@ -33,32 +33,33 @@ public class SteelTankBlock extends TFMGFluidTankBlock<SteelTankBlockEntity> {
     }
 
     public static boolean updateTowerState(Level pLevel, BlockPos tankPos, boolean assemble, boolean simulate) {
+        if (pLevel == null || !pLevel.isLoaded(tankPos))
+            return false;
         BlockState tankState = pLevel.getBlockState(tankPos);
 
         if (!(tankState.getBlock() instanceof SteelTankBlock tank))
             return false;
 
         SteelTankBlockEntity tankBE = tank.getBlockEntity(pLevel, tankPos);
-        if (tankBE == null)
+        if (tankBE == null || tankBE.isRemoved())
             return false;
 
-        if (tankBE.getControllerBE() == null)
+        SteelTankBlockEntity controller = tankBE.getControllerBE();
+        if (controller == null || controller.isRemoved() || !controller.isController())
             return false;
-
-        if (assemble && tankBE.getControllerBE().isDistillationTower)
+        if (assemble && controller.isDistillationTower)
             return false;
 
         if (!simulate) {
-            tankBE.getControllerBE().updateBoilerState();
-            tankBE.getControllerBE().isDistillationTower = assemble;
-            ((FluidTankBlockEntityAccessor)tankBE).tfmg$refreshCapability();
-
-
-            tankBE.updateBoilerState();
-            tankBE.isDistillationTower = assemble;
-            ((FluidTankBlockEntityAccessor)tankBE).tfmg$refreshCapability();
-            tankBE.sendData();
-            tankBE.getControllerBE().sendData();
+            controller.updateBoilerState();
+            controller.isDistillationTower = assemble;
+            ((FluidTankBlockEntityAccessor) controller).tfmg$refreshCapability();
+            controller.sendData();
+            if (tankBE != controller) {
+                tankBE.isDistillationTower = assemble;
+                ((FluidTankBlockEntityAccessor) tankBE).tfmg$refreshCapability();
+                tankBE.sendData();
+            }
         }
         return true;
     }
