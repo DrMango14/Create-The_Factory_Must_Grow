@@ -24,6 +24,6 @@ public record VatType(ResourceLocation type) {
     );
 
     public boolean is(VatType type) {
-        return this == type;
+        return equals(type);
     }
 }

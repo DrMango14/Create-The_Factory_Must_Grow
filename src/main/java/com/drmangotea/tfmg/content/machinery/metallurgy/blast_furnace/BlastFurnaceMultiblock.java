@@ -35,21 +35,17 @@ public class BlastFurnaceMultiblock {
     }
 
     public void setTuyere(@Nullable BlockPos pos) {
-        if (pos == null) {
-            this.tuyere = null;
-        } else {
-            reevaluateTuyere(pos);
-        }
         this.tuyerePos = pos;
+        this.tuyere = null;
+        if (pos != null)
+            reevaluateTuyere(pos);
     }
 
     public void setTopHatch(@Nullable BlockPos pos) {
-        if (pos == null) {
-            this.topHatch = null;
-        } else {
-            reevaluateTopHatch(pos);
-        }
         this.topHatchPos = pos;
+        this.topHatch = null;
+        if (pos != null)
+            reevaluateTopHatch(pos);
     }
 
     public void reevaluateTuyere(BlockPos pos) {
@@ -113,77 +109,63 @@ public class BlastFurnaceMultiblock {
     }
 
     public void evaluate() {
-        BlockPos middlePos = master.getBlockPos().relative(master.getBlockState().getValue(FACING).getOpposite());
         setTuyere(null);
         setTopHatch(null);
         setSize(0);
-        if (master.getLevel() == null) return;
-        if (!wallType(middlePos).valid()) {
+        setReinforced(false);
+        var level = master.getLevel();
+        if (level == null)
             return;
-        }
+        BlockPos middlePos = master.getBlockPos().relative(master.getBlockState().getValue(FACING).getOpposite());
+        if (!wallType(middlePos).valid() || level.getBlockState(middlePos).is(TFMGBlocks.BLAST_FURNACE_HATCH.get()))
+            return;
 
-        setSize(0);
-        int normalAmount = 0;
-        int reinforcedAmount = 0;
-        boolean incrementSize = false;
-        for (int i = 0; i < TFMGConfigs.common().machines.blastFurnaceMaxHeight.get(); i++) {
-            BlockPos checkedPos = middlePos.above(i).east().south();
-            for (int j = 0; j < 3; j++) {
-                for (int y = 0; y < 3; y++) {
-                    BlockType wall = wallType(checkedPos);
-                    BlockType support = supportType(checkedPos);
-                    if (checkedPos.getX() == middlePos.getX() ^ checkedPos.getZ() == middlePos.getZ()) {
-                        if (!(i == 0 && master.getLevel().getBlockState(checkedPos).is(TFMGBlocks.BLAST_FURNACE_OUTPUT.get()))) {
-                            if (!wall.valid()) {
-                                break;
-                            } else {
-                                if (!wall.reinforced()) {
-                                    normalAmount++;
-                                } else reinforcedAmount++;
-                            }
-                        }
-                    } else if (checkedPos.getX() == middlePos.getX() && checkedPos.getZ() == middlePos.getZ()) {
-                        if (!master.getLevel().getBlockState(checkedPos).isAir() && i != 0) {
-                            break;
-                        }
-                    } else if (!support.valid()) {
-                        break;
-                    } else {
-                        if (!support.reinforced()) {
-                            normalAmount++;
-                        } else reinforcedAmount++;
+        // Only commit the hatch and reinforcement state of a complete, contiguous layer.
+        BlockPos inlet = null;
+        boolean allReinforced = true;
+        layers:
+        for (int y = 0; y < TFMGConfigs.common().machines.blastFurnaceMaxHeight.get(); y++) {
+            if (y > 0 && !level.getBlockState(middlePos.above(y)).isAir())
+                break;
+            BlockPos layerInlet = null;
+            boolean reinforcedLayer = true;
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    if (x == 0 && z == 0)
+                        continue;
+                    BlockPos pos = middlePos.offset(x, y, z);
+                    if (pos.equals(master.getBlockPos()))
+                        continue;
+                    boolean corner = x != 0 && z != 0;
+                    BlockType type = corner ? supportType(pos) : wallType(pos);
+                    if (!type.valid())
+                        break layers;
+                    if (!corner && level.getBlockState(pos).is(TFMGBlocks.BLAST_FURNACE_HATCH.get())) {
+                        if (inlet != null || layerInlet != null)
+                            break layers;
+                        layerInlet = pos;
                     }
-                    checkedPos = checkedPos.west();
-                    incrementSize = true;
+                    reinforcedLayer &= type.reinforced();
                 }
-                checkedPos = checkedPos.north().east(3);
             }
-            if (incrementSize) {
-                setSize(getSize() + 1);
-                incrementSize = false;
-            }
+            if (layerInlet != null)
+                inlet = layerInlet;
+            allReinforced &= reinforcedLayer;
+            setSize(y + 1);
         }
 
-        setReinforced(normalAmount == 0 && reinforcedAmount > 0);
-
-        //Do this last cuz we need the size
-        BlockPos topHatchPos = master.getBlockPos().relative(master.getBlockState().getValue(FACING).getOpposite()).above(getSize());
-        if (master.getLevel().getBlockEntity(topHatchPos) instanceof BlastFurnaceHatchBlockEntity) {
-            setTopHatch(topHatchPos);
-        }
+        if (getSize() == 0)
+            return;
+        setReinforced(allReinforced);
+        setTuyere(inlet);
+        BlockPos top = middlePos.above(getSize());
+        if (level.getBlockEntity(top) instanceof BlastFurnaceHatchBlockEntity)
+            setTopHatch(top);
     }
 
     public BlockType wallType(BlockPos pos) {
         if (master.getLevel() == null) return BlockType.INVALID;
-        BlockState state = master.getLevel().getBlockState(pos);
-
-        if (state.is(TFMGBlocks.BLAST_FURNACE_HATCH.get())) {
-            if (getTuyere() != null)
-                return BlockType.INVALID;
-            setTuyere(pos);
-            return BlockType.REINFORCED;
-        }
-        return BlockType.forWall(state);
+        return BlockType.forWall(master.getLevel().getBlockState(pos));
     }
 
     public BlockType supportType(BlockPos pos) {
@@ -194,12 +176,8 @@ public class BlastFurnaceMultiblock {
 
     protected void read(CompoundTag beData, String key, HolderLookup.Provider registries, boolean clientPacket) {
         CompoundTag compound = beData.getCompound(key);
-        if (compound.contains("Tuyere")) {
-            setTuyere(NbtUtils.readBlockPos(compound, "Tuyere").orElse(null));
-        }
-        if (compound.contains("TopHatch")) {
-            setTopHatch(NbtUtils.readBlockPos(compound, "TopHatch").orElse(null));
-        }
+        setTuyere(NbtUtils.readBlockPos(compound, "Tuyere").orElse(null));
+        setTopHatch(NbtUtils.readBlockPos(compound, "TopHatch").orElse(null));
         setReinforced(compound.getBoolean("Reinforced"));
         setSize(compound.getInt("Size"));
     }

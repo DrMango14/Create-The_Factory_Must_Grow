@@ -45,7 +45,7 @@ public class FreezerBlockEntity extends ResistiveLoadBlockEntity implements IVat
 
 
     public boolean isOperational(){
-        return current > TFMGConfigs.common().machines.freezerMinimumCurrent.get();
+        return current >= TFMGConfigs.common().machines.freezerMinimumCurrent.get();
     }
 
     @Override
@@ -65,7 +65,7 @@ public class FreezerBlockEntity extends ResistiveLoadBlockEntity implements IVat
 
     @Override
     public boolean makeMultimeterTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        boolean operational = current >= TFMGConfigs.common().machines.freezerMinimumCurrent.get();
+        boolean operational = isOperational();
         TFMGTexts.CommonMachines.state("goggles." + (operational ? "operational" : "not_operational")).style(operational ? ChatFormatting.GREEN : ChatFormatting.RED).forGoggles(tooltip);
         if (!operational)
             TFMGTexts.Multimeter.notEnoughCurrent(TFMGConfigs.common().machines.freezerMinimumCurrent.get()).forGoggles(tooltip);

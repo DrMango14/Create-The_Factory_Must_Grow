@@ -49,21 +49,21 @@ public class IndustrialBlastingCategory extends CreateRecipeCategory<IndustrialB
                     .setBackground(getRenderedSlot(), -1, -1)
                     .addIngredients(recipe.getIngredients().get(1));
         }
-        int coalCokeAmount = Math.max(1, recipe.getProcessingDuration() / TFMGConfigs.common().machines.blastFurnaceFuelConsumption.get());
+        int coalCokeAmount = Math.max(1, Math.ceilDiv(recipe.getProcessingDuration(), TFMGConfigs.common().machines.blastFurnaceFuelConsumption.get()));
         builder.addSlot(RecipeIngredientRole.INPUT, 8, 23)
                 .setBackground(getRenderedSlot(), -1, -1)
                 .addItemStack(new ItemStack(TFMGItems.COAL_COKE_DUST.get(), coalCokeAmount));
 
         //fluid
         addFluidSlot(builder, 145, 117, recipe.getFluidResults().get(0));
-        if (recipe.getFluidResults().size() > 2)
+        if (recipe.getFluidResults().size() > 1)
             addFluidSlot(builder, 145, 97, recipe.getFluidResults().get(1));
         if (!recipe.getGasByproduct().isEmpty())
             addFluidSlot(builder, 130, 20, recipe.getGasByproduct().copyWithAmount(recipe.getProcessingDuration() * recipe.getGasByproduct().getAmount()))
                     .addRichTooltipCallback((slotView, tooltip) -> tooltip.add(TFMGLang.translate("recipe.over_time", StringUtil.formatTickDuration(recipe.getProcessingDuration(), Minecraft.getInstance().level.tickRateManager().tickrate())).component()));
 
         if (recipe.hotAirUsage > 0) {
-            addFluidSlot(builder, 5, 70, SizedFluidIngredient.of(new FluidStack(FluidHelper.convertToStill(TFMGFluids.HOT_AIR.get()), recipe.hotAirUsage * recipe.getProcessingDuration() * 20)))
+            addFluidSlot(builder, 5, 70, SizedFluidIngredient.of(new FluidStack(FluidHelper.convertToStill(TFMGFluids.HOT_AIR.get()), recipe.hotAirUsage * recipe.getProcessingDuration())))
                     .addRichTooltipCallback((slotView, tooltip) -> tooltip.add(TFMGLang.translate("recipe.over_time", StringUtil.formatTickDuration(recipe.getProcessingDuration(), Minecraft.getInstance().level.tickRateManager().tickrate())).component()));
         }
     }

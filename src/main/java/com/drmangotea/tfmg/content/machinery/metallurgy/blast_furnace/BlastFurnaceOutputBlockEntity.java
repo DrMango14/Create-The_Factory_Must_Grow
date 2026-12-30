@@ -50,7 +50,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
-import static net.neoforged.neoforge.fluids.FluidStack.isSameFluidSameComponents;
 
 public class BlastFurnaceOutputBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, Clearable {
 
@@ -148,8 +147,6 @@ public class BlastFurnaceOutputBlockEntity extends SmartBlockEntity implements I
         return true;
     }
 
-    boolean extractedAir = false;
-
     @Override
     public void tick() {
         super.tick();
@@ -159,6 +156,8 @@ public class BlastFurnaceOutputBlockEntity extends SmartBlockEntity implements I
         if (level.isClientSide) {
             coalCokeHeight.chase(Math.min(fuel + inputInventory.getStackInSlot(0).getCount(), 24), 0.1f, LerpedFloat.Chaser.EXP);
             coalCokeHeight.tickChaser();
+            if (!isVirtual())
+                return;
         }
 
         BlockPos behindPos = getBlockPos().above().relative(getBlockState().getValue(FACING).getOpposite());
@@ -170,10 +169,18 @@ public class BlastFurnaceOutputBlockEntity extends SmartBlockEntity implements I
     }
 
     public void manageRecipe() {
-        if (level == null || fuel <= 0 || inputInventory.isEmpty() || multiblock.getSize() < 3 || currentRecipe == null || level.isClientSide && !isVirtual())
+        if (level == null || multiblock.getSize() < 3 || currentRecipe == null || level.isClientSide && !isVirtual())
             return;
 
         IndustrialBlastingRecipe activeRecipe = currentRecipe;
+        if (!activeRecipe.matches(new IndustrialBlastingRecipeInput(inputInventory.getStackInSlot(0), fluxInventory.getStackInSlot(0)), level)) {
+            currentRecipe = null;
+            timer = 0;
+            recipeDuration = -1;
+            setChanged();
+            sendData();
+            return;
+        }
         if (timer >= recipeDuration) {
             if (hasSpace(activeRecipe)) {
                 inputInventory.setStackInSlot(0, inputInventory.getStackInSlot(0).copyWithCount(inputInventory.getStackInSlot(0).getCount() - 1));
@@ -189,45 +196,43 @@ public class BlastFurnaceOutputBlockEntity extends SmartBlockEntity implements I
                 setChanged();
             }
         } else {
-            if (fuelConsumeTimer >= TFMGConfigs.common().machines.blastFurnaceFuelConsumption.get() && fuel > 0) {
-                fuelConsumeTimer = 0;
-                fuel--;
-            }
-
-            BlastFurnaceHatchBlockEntity tuyere = multiblock.getTuyereBlockEntity();
+            if (fuel <= 0)
+                return;
             if (activeRecipe.hotAirUsage > 0) {
-                if (tuyere != null && !extractedAir) {
-                    int simulated = tuyere.tank.forceDrain(activeRecipe.hotAirUsage, IFluidHandler.FluidAction.SIMULATE).getAmount();
-                    if (simulated < activeRecipe.hotAirUsage)
-                        return;
-                    tuyere.tank.forceDrain(activeRecipe.hotAirUsage, IFluidHandler.FluidAction.EXECUTE);
-                    extractedAir = true;
-                }
-                if (!activeRecipe.getGasByproduct().isEmpty() && multiblock.getTopHatchBlockEntity() != null) {
-                    multiblock.getTopHatchBlockEntity().tank.forceFill(activeRecipe.getGasByproduct(), IFluidHandler.FluidAction.EXECUTE);
-                }
+                BlastFurnaceHatchBlockEntity tuyere = multiblock.getTuyereBlockEntity();
+                if (tuyere == null || tuyere.isRemoved())
+                    return;
+                FluidStack air = tuyere.tank.forceDrain(activeRecipe.hotAirUsage, IFluidHandler.FluidAction.SIMULATE);
+                if (air.getAmount() != activeRecipe.hotAirUsage || !air.is(TFMGTags.Fluids.HOT_AIR.tag))
+                    return;
+                tuyere.tank.forceDrain(activeRecipe.hotAirUsage, IFluidHandler.FluidAction.EXECUTE);
             }
+            BlastFurnaceHatchBlockEntity top = multiblock.getTopHatchBlockEntity();
+            if (top != null && !top.isRemoved() && !activeRecipe.getGasByproduct().isEmpty())
+                top.tank.forceFill(activeRecipe.getGasByproduct(), IFluidHandler.FluidAction.EXECUTE);
 
             if (level.isClientSide())
                 makeParticles();
             hurtEntities();
 
             timer++;
-            fuelConsumeTimer++;
-            extractedAir = false;
+            if (++fuelConsumeTimer >= TFMGConfigs.common().machines.blastFurnaceFuelConsumption.get()) {
+                fuelConsumeTimer = 0;
+                fuel--;
+            }
             sendData();
             setChanged();
         }
     }
 
     private boolean hasSpace(IndustrialBlastingRecipe activeRecipe) {
-        var primary = false;
-        if (primaryTank.isEmpty() || isSameFluidSameComponents(primaryTank.getFluid(), activeRecipe.getPrimaryResult()))
-            primary = primaryTank.getSpace() >= activeRecipe.getPrimaryResult().getAmount();
-        var secondary = true;
-        if ((activeRecipe.getFluidResults().size() > 1) && (secondaryTank.isEmpty() || isSameFluidSameComponents(secondaryTank.getFluid(), activeRecipe.getSecondaryResult())))
-            secondary = secondaryTank.getSpace() >= activeRecipe.getSecondaryResult().getAmount();
-        return primary && secondary;
+        FluidStack primary = activeRecipe.getPrimaryResult();
+        if (primaryTank.forceFill(primary, IFluidHandler.FluidAction.SIMULATE) != primary.getAmount())
+            return false;
+        if (activeRecipe.getFluidResults().size() < 2)
+            return true;
+        FluidStack secondary = activeRecipe.getSecondaryResult();
+        return secondaryTank.forceFill(secondary, IFluidHandler.FluidAction.SIMULATE) == secondary.getAmount();
     }
 
     public @Nullable IndustrialBlastingRecipe findRecipe() {
@@ -252,6 +257,7 @@ public class BlastFurnaceOutputBlockEntity extends SmartBlockEntity implements I
         recipeDuration = (int) (baseDuration - (height / timeModifier));
         if (multiblock.isReinforced())
             recipeDuration /= 2;
+        recipeDuration = Math.max(1, recipeDuration);
         return recipeholder.value();
     }
 
@@ -266,9 +272,11 @@ public class BlastFurnaceOutputBlockEntity extends SmartBlockEntity implements I
     public void lazyTick() {
         super.lazyTick();
         this.multiblock.evaluate();
+        if (level == null || level.isClientSide && !isVirtual())
+            return;
         onContentsChanged();
         collectItems();
-        if (currentRecipe == null) {
+        if (multiblock.getSize() >= 3 && currentRecipe == null) {
             currentRecipe = findRecipe();
         }
         var topHatch = this.multiblock.getTopHatchBlockEntity();
@@ -301,47 +309,32 @@ public class BlastFurnaceOutputBlockEntity extends SmartBlockEntity implements I
         if (level == null)
             return;
         List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, new AABB(this.getBlockPos().relative(getBlockState().getValue(FACING).getOpposite()).above()));
-        if (items.isEmpty())
-            return;
-
-        ItemStack itemStack = items.getFirst().getItem();
-
-        for (int i = 1; i <= itemStack.getCount(); i++) {
-            if (itemStack.isEmpty())
-                return;
-            if (itemStack.is(TFMGTags.Items.BLAST_FURNACE_FUEL.tag) && fuel < STORAGE_SPACE) {
-                fuel++;
-                itemStack.shrink(1);
+        for (ItemEntity entity : items) {
+            ItemStack stack = entity.getItem();
+            if (stack.isEmpty())
                 continue;
-            }
-
-            if (itemStack.is(TFMGTags.Items.FLUX.tag)) {
-                if (fluxInventory.isEmpty()) {
-                    fluxInventory.setItem(0, itemStack.copyWithCount(1));
-                    itemStack.shrink(1);
-                } else {
-                    ItemStack fluxItem = fluxInventory.getItem(0).copy();
-                    if (fluxItem.getCount() < itemStack.getMaxStackSize()) {
-                        if (ItemStack.isSameItemSameComponents(fluxItem, itemStack)) {
-                            fluxInventory.setItem(0, fluxItem.copyWithCount(fluxItem.getCount() + 1));
-                            itemStack.shrink(1);
-                        }
-                    }
-                }
-            }
-
-            if (inputInventory.isEmpty()) {
-                inputInventory.setItem(0, itemStack.copyWithCount(1));
-                itemStack.shrink(1);
+            int moved;
+            if (stack.is(TFMGTags.Items.BLAST_FURNACE_FUEL.tag)) {
+                moved = Math.min(STORAGE_SPACE - fuel, stack.getCount());
+                if (moved <= 0)
+                    continue;
+                addFuel(moved);
             } else {
-                ItemStack inputItem = inputInventory.getItem(0).copy();
-                if (inputItem.getCount() < itemStack.getMaxStackSize()) {
-                    if (ItemStack.isSameItemSameComponents(inputItem, itemStack)) {
-                        inputInventory.setItem(0, inputItem.copyWithCount(inputItem.getCount() + 1));
-                        itemStack.shrink(1);
-                    }
-                }
+                SmartInventory target = stack.is(TFMGTags.Items.FLUX.tag) ? fluxInventory : inputInventory;
+                ItemStack stored = target.getStackInSlot(0);
+                if (!stored.isEmpty() && !ItemStack.isSameItemSameComponents(stored, stack))
+                    continue;
+                int limit = Math.min(target.getSlotLimit(0), stack.getMaxStackSize());
+                moved = Math.min(limit - stored.getCount(), stack.getCount());
+                if (moved <= 0)
+                    continue;
+                target.setItem(0, stack.copyWithCount(stored.getCount() + moved));
+                onContentsChanged();
             }
+            if (moved == stack.getCount())
+                entity.discard();
+            else
+                entity.setItem(stack.copyWithCount(stack.getCount() - moved));
         }
     }
 

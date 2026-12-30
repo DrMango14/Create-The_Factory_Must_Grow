@@ -28,17 +28,17 @@ public class InputOutputTankWrapper implements IFluidHandler {
 	
 	@Override
 	public FluidStack getFluidInTank(int tank) {
-		return getHandlerFromIndex(tank).getFluidInTank(tank);
+		return getHandlerFromIndex(tank).getFluidInTank(0);
 	}
 	
 	@Override
 	public int getTankCapacity(int tank) {
-		return getHandlerFromIndex(tank).getTankCapacity(tank);
+		return getHandlerFromIndex(tank).getTankCapacity(0);
 	}
 	
 	@Override
 	public boolean isFluidValid(int tank, FluidStack stack) {
-		return getHandlerFromIndex(tank).isFluidValid(tank, stack);
+		return getHandlerFromIndex(tank).isFluidValid(0, stack);
 	}
 	
 	@Override

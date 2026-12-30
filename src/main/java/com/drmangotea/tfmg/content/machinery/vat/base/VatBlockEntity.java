@@ -37,7 +37,6 @@ import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTank
 import com.simibubi.create.foundation.fluid.CombinedTankWrapper;
 import com.simibubi.create.foundation.fluid.SmartFluidTank;
 import com.simibubi.create.foundation.item.ItemHelper;
-import com.simibubi.create.foundation.item.SmartInventory;
 import com.simibubi.create.foundation.recipe.RecipeConditions;
 import com.simibubi.create.foundation.recipe.RecipeFinder;
 import com.simibubi.create.foundation.utility.CreateLang;
@@ -103,6 +102,8 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     protected IFluidHandler fluidCapability;
     protected IItemHandlerModifiable itemCapability;
     protected IPressureHandler pressureCapability;
+    @Nullable
+    private VatBlockEntity capabilityOwner;
     // comment here
     protected FilteringBehaviour filteringBehaviour;
     //rendering
@@ -271,14 +272,10 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if (recipe == null && isController()) {
-            recipe = getMatchingRecipe();
-        }
         if (isController())
             evaluateNextTick = true;
-
-        revalidateMachines();
-        updateTemperature();
+        else if (capabilityOwner != getControllerBE())
+            updateCapability = true;
         if (level != null && level.isClientSide && !(level instanceof PonderLevel)) {
             updateFluidLevel();
 
@@ -314,12 +311,10 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         heatLevel = 0;
         int newPressure = 0;
         BlockPos pos1 = controller == null ? getBlockPos() : controller;
-        VatBlockEntity be = getControllerBE() == null ? this : getControllerBE();
-
-        for (int xOffset = 0; xOffset < be.width; xOffset++) {
-            for (int zOffset = 0; zOffset < be.width; zOffset++) {
+        for (int xOffset = 0; xOffset < width; xOffset++) {
+            for (int zOffset = 0; zOffset < width; zOffset++) {
                 BlockPos pos = pos1.offset(xOffset, -1, zOffset);
-                if (level != null) {
+                if (level != null && level.isLoaded(pos)) {
                     BlockState blockState = level.getBlockState(pos);
                     float heat = BoilerHeater.findHeat(level, pos, blockState);
 
@@ -333,7 +328,7 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         for (BlockPos machinePos : machineMap.keySet()) {
             if (!operationalMachinesMap.getOrDefault(machinePos, true))
                 continue;
-            if (level == null)
+            if (level == null || !level.isLoaded(machinePos))
                 continue;
             BlockEntity machineBe = level.getBlockEntity(machinePos);
             if (machineBe instanceof FreezerBlockEntity freezer && freezer.isOperational()) {
@@ -354,42 +349,42 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     }
 
     private void revalidateMachines() {
-        if (!isController())
+        if (level == null || !isController())
             return;
-        for (BlockPos machinePos : machineMap.keySet()) {
-            if (level == null || !level.isLoaded(machinePos))
+
+        operationalMachinesMap.keySet().retainAll(machineMap.keySet());
+        var iterator = machineMap.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            BlockPos pos = entry.getKey();
+            if (!level.isLoaded(pos)) {
+                operationalMachinesMap.put(pos, false);
                 continue;
-            BlockEntity blockEntity = level.getBlockEntity(machinePos);
-            if (blockEntity instanceof IVatMachine vatMachine) {
-                VatOperation operationId = vatMachine.getOperationId();
-                if (operationId.isNone()) {
-                    operationalMachinesMap.remove(machinePos);
-                    continue;
-                }
-                if (!operationId.is(machineMap.get(machinePos))) {
-                    machineMap.put(machinePos, operationId);
-                    recipe = null;
-                    notifyUpdate();
-                }
-                operationalMachinesMap.put(machinePos, vatMachine.canOperate(this));
-            } else {
-                operationalMachinesMap.remove(machinePos);
             }
-            boolean allValid = true;
-            for (boolean op : operationalMachinesMap.values()) {
-                if (!op) {
-                    allValid = false;
-                    break;
-                }
+            if (!(level.getBlockEntity(pos) instanceof IVatMachine machine) || machine.getOperationId().isNone()) {
+                iterator.remove();
+                operationalMachinesMap.remove(pos);
+                recipe = null;
+                timer = 0;
+                continue;
             }
-            areMachinesValid = allValid;
+            VatOperation operation = machine.getOperationId();
+            if (!operation.is(entry.getValue())) {
+                entry.setValue(operation);
+                recipe = null;
+                timer = 0;
+            }
+            operationalMachinesMap.put(pos, machine.canOperate(this));
         }
+        areMachinesValid = !operationalMachinesMap.containsValue(false);
     }
 
     /**
      * finds a recipe with matching inputs and machines connected
      */
     public VatMachineRecipe getMatchingRecipe() {
+        if (level == null || !(getBlockState().getBlock() instanceof VatBlock vat) || !areMachinesValid)
+            return null;
         List<RecipeHolder<? extends Recipe<?>>> list = RecipeFinder.get(getRecipeCacheKey(), level, RecipeConditions.isOfType(TFMGRecipeTypes.VAT.getType()));
 
         for (RecipeHolder<? extends Recipe<?>> recipe1 : list) {
@@ -397,8 +392,6 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             if (getTotalTankSize() < testedRecipe.minSize || !matchesFilter(testedRecipe)) {
                 continue;
             }
-
-            boolean doesntMatch = false;
 
             List<VatOperation> activeMachines = new ArrayList<>(machineMap.values());
             boolean machinesOk = true;
@@ -409,68 +402,54 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
                 }
             }
             if (!machinesOk
-                    || !areMachinesValid
-                    || (!testedRecipe.allowedVatTypes.isEmpty() && !testedRecipe.allowedVatTypes.contains(((VatBlock) getBlockState().getBlock()).getVatType()))) {
+                    || (!testedRecipe.allowedVatTypes.isEmpty() && !testedRecipe.allowedVatTypes.contains(vat.getVatType()))) {
                 continue;
             }
 
-            IFluidHandler fluidHandler = inputTank.getCapability();
+            if (findInputs(testedRecipe) != null && canFitAllOutputs(testedRecipe))
+                return testedRecipe;
+        }
+        return null;
+    }
 
-            //checks if vat contains needed fluids
-            Map<Integer, Integer> isFluidFound = new HashMap<>();
-            for (int i = 0; i < testedRecipe.getFluidIngredients().size(); i++) {
-                SizedFluidIngredient ingredient = testedRecipe.getFluidIngredients().get(i);
-                Integer foundAt = null;
-                if (ingredient.getFluids().length == 0)
-                    break;
+    private record VatInputs(int[] fluids, int[] items) {}
 
-                for (int y = 0; y < fluidHandler.getTanks(); y++) {
-                    if (isFluidFound.containsValue(y))
-                        continue;
-                    FluidStack stack = fluidHandler.getFluidInTank(y);
-                    if (ingredient.test(stack)) {
-                        foundAt = y;
-                        break;
-                    }
-                }
-                if (foundAt != null) {
-                    isFluidFound.put(i, foundAt);
-                } else doesntMatch = true;
-            }
-
-            //same but with items
-            SmartInventory testInventory = new SmartInventory(4, this);
-            for (int i = 0; i < 4; i++) {
-                testInventory.setStackInSlot(i, inputInventory.getStackInSlot(i).copy());
-            }
-
-            for (int i = 0; i < testedRecipe.getIngredients().size(); i++) {
-                Ingredient ingredient = testedRecipe.getIngredients().get(i);
-                boolean found = false;
-                for (int y = 0; y < 4; y++) {
-                    ItemStack stack = testInventory.getStackInSlot(y).copy();
-                    if (ingredient.test(stack)) {
-                        found = true;
-                        testInventory.getItem(y).shrink(1);
-                        break;
-                    }
-                }
-                if (!found) {
-                    doesntMatch = true;
+    // Reserve each ingredient once, using the same slots when the recipe completes.
+    @Nullable
+    private VatInputs findInputs(VatMachineRecipe candidate) {
+        var segments = inputTank.getTanks();
+        int[] fluids = new int[segments.length];
+        for (SizedFluidIngredient ingredient : candidate.getFluidIngredients()) {
+            boolean found = false;
+            for (int i = 0; i < segments.length; i++) {
+                FluidStack stack = ((TankSegmentAccessor) segments[i]).tfmg$tank().getFluid();
+                if (stack.getAmount() - fluids[i] >= ingredient.amount() && ingredient.test(stack)) {
+                    fluids[i] += ingredient.amount();
+                    found = true;
                     break;
                 }
             }
-
-
-            //////////////////////////////////////////
-            if (doesntMatch || !canFitAllOutputs(testedRecipe))
-                continue;
-            ///////////////////////////////////////
-
-            return testedRecipe;
+            if (!found)
+                return null;
         }
 
-        return null;
+        int[] items = new int[inputInventory.getSlots()];
+        for (Ingredient ingredient : candidate.getIngredients()) {
+            ItemStack[] choices = ingredient.getItems();
+            int needed = choices.length == 0 ? 1 : Math.max(1, choices[0].getCount());
+            boolean found = false;
+            for (int i = 0; i < items.length; i++) {
+                ItemStack stack = inputInventory.getStackInSlot(i);
+                if (stack.getCount() - items[i] >= needed && ingredient.test(stack)) {
+                    items[i] += needed;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+                return null;
+        }
+        return new VatInputs(fluids, items);
     }
 
     private boolean matchesFilter(VatMachineRecipe recipe) {
@@ -489,30 +468,6 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     @Override
     public void tick() {
         super.tick();
-        handleRecipe();
-
-        if (isController() && level != null) {
-            Iterator<BlockPos> iter = machineMap.keySet().iterator();
-            while (iter.hasNext()) {
-                BlockPos machinePos = iter.next();
-                BlockEntity blockEntity = level.getBlockEntity(machinePos);
-                if (blockEntity != null) {
-                    if (blockEntity instanceof IVatMachine vatMachine) {
-                        boolean operational = vatMachine.canOperate(this);
-                        operationalMachinesMap.put(machinePos, operational);
-                    } else {
-                        iter.remove();
-                        operationalMachinesMap.remove(machinePos);
-                    }
-                } else {
-                    iter.remove();
-                    operationalMachinesMap.remove(machinePos);
-                }
-            }
-        }
-
-        areMachinesValid = operationalMachinesMap.values().stream().allMatch((op) -> op == true);
-
         if (syncCooldown > 0) {
             syncCooldown--;
             if (syncCooldown == 0 && queuedSync)
@@ -522,9 +477,16 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             if (level instanceof ServerLevel serverLevel)
                 CatnipServices.NETWORK.sendToClientsTrackingChunk(serverLevel, new ChunkPos(worldPosition), new VatEvaluationPacket(this.getBlockPos()));
             evaluate();
+        }
+        revalidateMachines();
+        if (evaluateNextTick) {
+            updateTemperature();
+            if (level != null && isController() && recipe == null)
+                recipe = getMatchingRecipe();
             sendData();
             evaluateNextTick = false;
         }
+        handleRecipe();
 
         if (lastKnownPos == null)
             lastKnownPos = getBlockPos();
@@ -549,10 +511,10 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
      * ticks the processing timer
      */
     public void handleRecipe() {
-        if (level == null || recipe == null || !isController() ||
+        if (level == null || recipe == null || !isController() || isRemoved() || !areMachinesValid ||
                 level.isClientSide && !isVirtual() ||
-                recipe.heatLevel * (recipe.heatLevel - heatLevel) > 0 ||
-                recipe.pressure.getValue() * (recipe.pressure.getValue() - pressure.getValue()) > 0)
+                !meetsRequirement(heatLevel, recipe.heatLevel) ||
+                !meetsRequirement(pressure.getValue(), recipe.pressure.getValue()))
             return;
 
         if (timer >= recipe.getProcessingDuration()) {
@@ -562,21 +524,17 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
 
             VatMachineRecipe activeRecipe = recipe;
 
-            SmartFluidTankBehaviour.TankSegment[] inputs = inputTank.getTanks();
-            for (SizedFluidIngredient ingredient : activeRecipe.getFluidIngredients()) {
-                int remaining = ingredient.amount();
-                for (SmartFluidTankBehaviour.TankSegment segment : inputs) {
-                    if (remaining <= 0)
-                        break;
-                    SmartFluidTank tank = ((TankSegmentAccessor) segment).tfmg$tank();
-                    FluidStack fluidInTank = tank.getFluid();
-                    if (fluidInTank.isEmpty())
-                        continue;
-                    if (!ingredient.test(fluidInTank))
-                        continue;
-                    FluidStack drained = tank.drain(new FluidStack(fluidInTank.getFluidHolder(), remaining), IFluidHandler.FluidAction.EXECUTE);
-                    remaining -= drained.getAmount();
-                }
+            VatInputs inputs = findInputs(activeRecipe);
+            if (inputs == null || getTotalTankSize() < activeRecipe.minSize || !matchesFilter(activeRecipe)) {
+                recipe = null;
+                timer = 0;
+                return;
+            }
+
+            var segments = inputTank.getTanks();
+            for (int i = 0; i < segments.length; i++) {
+                if (inputs.fluids()[i] > 0)
+                    ((TankSegmentAccessor) segments[i]).tfmg$tank().drain(inputs.fluids()[i], IFluidHandler.FluidAction.EXECUTE);
             }
 
             //item output
@@ -611,18 +569,9 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
                 }
             }
 
-            //item input
-            for (Ingredient ingredient : activeRecipe.getIngredients()) {
-                int needed = ingredient.getItems().length > 0 ? ingredient.getItems()[0].getCount() : 1;
-                for (int i = 0; i < inputInventory.getSlots(); i++) {
-                    ItemStack stackInInv = inputInventory.getStackInSlot(i);
-                    if (stackInInv.isEmpty())
-                        continue;
-                    if (ingredient.test(stackInInv) && stackInInv.getCount() >= needed) {
-                        inputInventory.extractItem(i, needed, false);
-                        break;
-                    }
-                }
+            for (int i = 0; i < inputs.items().length; i++) {
+                if (inputs.items()[i] > 0)
+                    inputInventory.extractItem(i, inputs.items()[i], false);
             }
 
             for (ItemStack back : recovered) {
@@ -630,7 +579,7 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
                     continue;
                 for (int i = 0; i < outputInventory.getSlots(); i++) {
                     ItemStack inSlot = outputInventory.getStackInSlot(i);
-                    if (!inSlot.isEmpty() && inSlot.is(back.getItem())
+                    if (!inSlot.isEmpty() && ItemStack.isSameItemSameComponents(inSlot, back)
                             && inSlot.getCount() + back.getCount() <= inSlot.getMaxStackSize()) {
                         inSlot.setCount(inSlot.getCount() + back.getCount());
                         back = ItemStack.EMPTY;
@@ -658,9 +607,9 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
                         break;
                     SmartFluidTank tank = ((TankSegmentAccessor) segment).tfmg$tank();
                     FluidStack fluidInTank = tank.getFluid();
-                    if (fluidInTank.isEmpty() || !fluidInTank.getFluid().isSame(fluidStack.getFluid()))
+                    if (fluidInTank.isEmpty() || !FluidStack.isSameFluidSameComponents(fluidInTank, fluidStack))
                         continue;
-                    int filled = tank.fill(new FluidStack(fluidStack.getFluid(), remaining), IFluidHandler.FluidAction.EXECUTE);
+                    int filled = tank.fill(fluidStack.copyWithAmount(remaining), IFluidHandler.FluidAction.EXECUTE);
                     remaining -= filled;
                 }
                 for (SmartFluidTankBehaviour.TankSegment segment : outputs) {
@@ -669,15 +618,20 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
                     SmartFluidTank tank = ((TankSegmentAccessor) segment).tfmg$tank();
                     if (!tank.getFluid().isEmpty())
                         continue;
-                    int filled = tank.fill(new FluidStack(fluidStack.getFluid(), remaining), IFluidHandler.FluidAction.EXECUTE);
+                    int filled = tank.fill(fluidStack.copyWithAmount(remaining), IFluidHandler.FluidAction.EXECUTE);
                     remaining -= filled;
                 }
             }
             recipe = null;
             timer = 0;
+            notifyUpdate();
         } else {
             timer++;
         }
+    }
+
+    private static boolean meetsRequirement(int actual, int required) {
+        return required == 0 || (required > 0 ? actual >= required : actual <= required);
     }
 
     private static boolean isItemAlsoAnIngredient(VatMachineRecipe recipe, ItemStack resultStack) {
@@ -764,7 +718,7 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             for (int i = 0; i < outputTanks.length && remaining > 0; i++) {
                 if (simFluid[i].isEmpty())
                     continue;
-                if (!simFluid[i].getFluid().isSame(fluidResult.getFluid()))
+                if (!FluidStack.isSameFluidSameComponents(simFluid[i], fluidResult))
                     continue;
                 int take = Math.min(simFluidCap[i], remaining);
                 if (take <= 0)
@@ -778,7 +732,7 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
                 int take = Math.min(simFluidCap[i], remaining);
                 if (take <= 0)
                     continue;
-                simFluid[i] = new FluidStack(fluidResult.getFluid(), take);
+                simFluid[i] = fluidResult.copyWithAmount(take);
                 simFluidCap[i] -= take;
                 remaining -= take;
             }
@@ -821,23 +775,35 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
             return;
 
         VatBlockEntity controller = getControllerBE();
-        if (controller != null && controller != this) {
+        if (controller == null)
+            return;
+        if (controller != this) {
             controller.notifyItemContentsChanged();
             return;
         }
 
-        recipe = getMatchingRecipe();
+        refreshRecipeForInputs();
         if (!level.isClientSide) {
             setChanged();
             sendData();
         }
     }
 
+    private void refreshRecipeForInputs() {
+        if (recipe != null) {
+            if (findInputs(recipe) != null && matchesFilter(recipe))
+                return;
+            timer = 0;
+        }
+        recipe = getMatchingRecipe();
+    }
+
     protected void onInventoryChanged() {
         if (level == null)
             return;
 
-        recipe = getMatchingRecipe();
+        if (isController())
+            refreshRecipeForInputs();
         FluidStack newFluidStack = inputTank.getPrimaryHandler().getFluid();
         FluidType attributes = newFluidStack.getFluid().getFluidType();
         int luminosity = (int) (attributes.getLightLevel(newFluidStack) / 1.2f);
@@ -879,20 +845,29 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     @Override
     @Nullable
     public VatBlockEntity getControllerBE() {
-        if (level == null || isController()) return this;
-        return level.getBlockEntity(controller) instanceof VatBlockEntity blockEntity ? blockEntity : null;
+        if (isController())
+            return this;
+        if (level != null && level.isLoaded(controller) && level.getBlockEntity(controller) instanceof VatBlockEntity owner
+                && owner.isController() && !owner.isRemoved())
+            return owner;
+        return null;
     }
 
     public void evaluate() {
         if (!isController()) {
-            if (getControllerBE() == null) {
-                return;
-            }
-            getControllerBE().evaluate();
+            VatBlockEntity owner = getControllerBE();
+            if (owner != null)
+                owner.evaluate();
             return;
         }
         if (level == null)
             return;
+
+        // Don't replace the machine list with a partial scan across a chunk boundary.
+        for (int x = 0; x < width; x++)
+            for (int z = 0; z < width; z++)
+                if (!level.isLoaded(worldPosition.offset(x, 0, z)))
+                    return;
 
         Map<BlockPos, VatOperation> oldMachineMap = machineMap;
         machineMap = new HashMap<>();
@@ -921,8 +896,11 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
                 }
             }
         }
-        if (!oldMachineMap.equals(machineMap))
+        if (!oldMachineMap.equals(machineMap)) {
+            if (recipe != null)
+                timer = 0;
             recipe = null;
+        }
 
         notifyUpdate();
     }
@@ -1141,6 +1119,7 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
      * sets capabilities of all vat blocks to controller's inventory
      */
     private void refreshCapability() {
+        capabilityOwner = getControllerBE();
         fluidCapability = getNewFluidCapability();
         itemCapability = getNewItemCapability();
         pressureCapability = getNewPressureCapability();
@@ -1153,29 +1132,24 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
      * @return fluid capability of the vat's controller
      */
     private IFluidHandler getNewFluidCapability() {
-        IFluidHandler outputHandler = outputTank.getCapability();
-        IFluidHandler inputHandler = inputTank.getCapability();
-
+        VatBlockEntity owner = getControllerBE();
+        if (owner == null)
+            return null;
+        IFluidHandler outputHandler = owner.outputTank.getCapability();
+        IFluidHandler inputHandler = owner.inputTank.getCapability();
         if (inputHandler == null || outputHandler == null)
-            return fluidCapability;
-
-        return isController() ? new CombinedTankWrapper(inputHandler, outputHandler)
-                : getControllerBE() != null ? getControllerBE().getNewFluidCapability() : fluidCapability;
+            return owner.fluidCapability;
+        return new CombinedTankWrapper(inputHandler, outputHandler);
     }
 
-    /**
-     * finds the new fitting item capability
-     *
-     * @return item capability of the vat's controller
-     */
     private IItemHandlerModifiable getNewItemCapability() {
-        return isController() ? new CombinedInvWrapper(inputInventory, outputInventory)
-                : getControllerBE() != null ? getControllerBE().getNewItemCapability() : itemCapability;
+        VatBlockEntity owner = getControllerBE();
+        return owner == null ? null : new CombinedInvWrapper(owner.inputInventory, owner.outputInventory);
     }
 
     private IPressureHandler getNewPressureCapability() {
-        return isController() ? pressureTank.getCapability()
-                : getControllerBE() != null ? getControllerBE().getNewPressureCapability() : pressureCapability;
+        VatBlockEntity owner = getControllerBE();
+        return owner == null ? null : owner.pressureTank.getCapability();
     }
 
     /**
@@ -1190,7 +1164,8 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
     public void destroy() {
         super.destroy();
         if (isController() || controller == null) {
-            ItemHelper.dropContents(level, worldPosition, itemCapability);
+            ItemHelper.dropContents(level, worldPosition, inputInventory);
+            ItemHelper.dropContents(level, worldPosition, outputInventory);
         }
     }
 
@@ -1220,10 +1195,10 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        if (getControllerBE() == null)
-            return false;
-        if (!isController())
-            return getControllerBE().addToGoggleTooltip(tooltip, isPlayerSneaking);
+        if (!isController()) {
+            VatBlockEntity owner = getControllerBE();
+            return owner != null && owner.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        }
 
         TFMGTexts.header("vat").style(ChatFormatting.GRAY).forGoggles(tooltip);
 
@@ -1243,7 +1218,8 @@ public class VatBlockEntity extends SmartBlockEntity implements IHaveGoggleInfor
         }
         addMachineTooltip(countedMachines, tooltip);
 
-        TFMGUtils.createFluidTooltip(tooltip, fluidCapability);
+        if (fluidCapability != null)
+            TFMGUtils.createFluidTooltip(tooltip, fluidCapability);
         TFMGUtils.createItemTooltip(tooltip, itemCapability);
         return true;
     }

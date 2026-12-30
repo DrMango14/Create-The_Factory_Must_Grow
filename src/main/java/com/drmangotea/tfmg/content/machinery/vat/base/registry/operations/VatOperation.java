@@ -27,10 +27,10 @@ public record VatOperation(ResourceLocation id) {
             );
 
     public boolean isNone() {
-        return this == TFMGVatOperations.NONE.get();
+        return is(TFMGVatOperations.NONE.get());
     }
 
     public boolean is(VatOperation operation) {
-        return this == operation;
+        return equals(operation);
     }
 }

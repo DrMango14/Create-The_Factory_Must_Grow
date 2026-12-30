@@ -15,6 +15,8 @@
 - @Garoot1111
 - @The0x539
 - @Tape-Dispenser
+- [@vettoredelta](https://github.com/vettoredelta) submitted the machine fixes.
+- [@DanyyTag](https://github.com/DanyyTag) helped develop the machine fixes.
 
 ### Artists:
 - @pepagg

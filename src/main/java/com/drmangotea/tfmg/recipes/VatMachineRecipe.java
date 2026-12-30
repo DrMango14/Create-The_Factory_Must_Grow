@@ -104,9 +104,7 @@ public class VatMachineRecipe extends ProcessingRecipe<RecipeInput, VatRecipePar
         }
 
         public VatMachineRecipe.Builder<R> heatLevel(int level) {
-            if (level < 0) {
-                throw new IllegalArgumentException("Heat level can not be less than 0!");
-            }
+            // Negative levels specify cooling, just as in the JSON and network codecs.
             params.heat_level = level;
             return this;
         }

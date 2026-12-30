@@ -35,7 +35,6 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.IFluidTank;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -44,6 +43,9 @@ import java.util.Objects;
 public class FireboxBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, IMultiBlockEntityContainer.Fluid {
 
     private static final int MAX_SIZE = 3;
+    private static final int EXHAUST_PER_BURN = 500;
+
+    private final IFluidHandler localTanks;
 
     protected IFluidHandler fluidCapability;
     protected ForceableFluidTank tankInventory;
@@ -67,7 +69,7 @@ public class FireboxBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         setLazyTickRate(60);
         tankInventory = new ForceableFluidTank(getCapacityMultiplier(), this::onFluidStackChanged).withValidator(fs -> fs.is(TFMGTags.Fluids.FIREBOX_FUEL.tag));
         exhuastTank = new ForceableFluidTank(getCapacityMultiplier(), this::onFluidStackChanged).blockInsertion();
-        fluidCapability = new InputOutputTankWrapper(exhuastTank, tankInventory);
+        localTanks = new InputOutputTankWrapper(exhuastTank, tankInventory);
         updateConnectivity = false;
         updateCapability = false;
         height = 1;
@@ -95,42 +97,45 @@ public class FireboxBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if (level == null || level.isClientSide) return;
-        FireboxBlockEntity controller = isController() ? this : getControllerBE();
-
-        if (controller == null)
+        if (level == null || level.isClientSide || isRemoved() || !FireboxBlock.isFirebox(getBlockState()))
             return;
 
-        boolean wasRunning = running;
+        FireboxBlockEntity controller = getControllerBE();
+        // A part may outlive its controller's chunk, then reconnect to a new instance.
+        IFluidHandler handler = controller == null ? null : controller.localTanks;
+        if (fluidCapability != handler) {
+            fluidCapability = handler;
+            invalidateCapabilities();
+        }
 
-        FluidStack toDrain = controller.tankInventory.getFluid().copyWithAmount(TFMGConfigs.common().machines.fireboxFuelConsumption.get());
-        FluidStack drainable = controller.tankInventory.forceDrain(toDrain.getAmount(), IFluidHandler.FluidAction.SIMULATE);
-        if (canBurn(controller) && !drainable.isEmpty() && FluidStack.isSameFluidSameComponents(toDrain, drainable) && drainable.getAmount() >= TFMGConfigs.common().machines.fireboxFuelConsumption.get()) {
-            if (!wasRunning)
-                level.setBlock(getBlockPos(), getBlockState().setValue(FireboxBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.FADING), 2);
-            running = true;
-            controller.tankInventory.forceDrain(drainable.getAmount(), IFluidHandler.FluidAction.EXECUTE);
-            if (TFMGConfigs.common().machines.fireboxExhaustRequirement.get()) {
-                int toFill = controller.exhuastTank.forceFill(new FluidStack(TFMGFluids.CARBON_DIOXIDE.get().getSource(), 500), IFluidHandler.FluidAction.SIMULATE);
-                if (toFill > 0) {
-                    controller.exhuastTank.forceFill(new FluidStack(TFMGFluids.CARBON_DIOXIDE.get().getSource(), toFill), IFluidHandler.FluidAction.EXECUTE);
-                }
-            }
-            sendData();
+        boolean wasRunning = running;
+        running = canBurn(controller);
+        if (running) {
+            controller.tankInventory.forceDrain(TFMGConfigs.common().machines.fireboxFuelConsumption.get(), IFluidHandler.FluidAction.EXECUTE);
+            if (TFMGConfigs.common().machines.fireboxExhaustRequirement.get())
+                controller.exhuastTank.forceFill(exhaustPerBurn(), IFluidHandler.FluidAction.EXECUTE);
+        }
+        if (running != wasRunning) {
+            BlazeBurnerBlock.HeatLevel heat = running ? BlazeBurnerBlock.HeatLevel.FADING : BlazeBurnerBlock.HeatLevel.NONE;
+            level.setBlock(getBlockPos(), getBlockState().setValue(FireboxBlock.HEAT_LEVEL, heat), 2);
             setChanged();
-        } else {
-            if (wasRunning)
-                level.setBlock(getBlockPos(), getBlockState().setValue(FireboxBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.NONE), 2);
-            running = false;
+            sendData();
         }
     }
 
-    public boolean canBurn(FireboxBlockEntity controller) {
-        if(exhuastTank == null)
+    private static FluidStack exhaustPerBurn() {
+        return new FluidStack(TFMGFluids.CARBON_DIOXIDE.get().getSource(), EXHAUST_PER_BURN);
+    }
+
+    public boolean canBurn(@Nullable FireboxBlockEntity controller) {
+        if (controller == null || controller.isRemoved() || !controller.isController())
             return false;
-        if(controller.exhuastTank.getCapacity() - controller.exhuastTank.getFluidAmount() <= 0)
+        FluidStack fuel = controller.tankInventory.getFluid();
+        if (!fuel.is(TFMGTags.Fluids.FIREBOX_FUEL.tag)
+                || fuel.getAmount() < TFMGConfigs.common().machines.fireboxFuelConsumption.get())
             return false;
-        return controller.tankInventory.getFluid().is(TFMGTags.Fluids.FIREBOX_FUEL.tag);
+        return !TFMGConfigs.common().machines.fireboxExhaustRequirement.get()
+                || controller.exhuastTank.forceFill(exhaustPerBurn(), IFluidHandler.FluidAction.SIMULATE) == EXHAUST_PER_BURN;
     }
 
     @Override
@@ -198,7 +203,8 @@ public class FireboxBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     public FireboxBlockEntity getControllerBE() {
         if (isController())
             return this;
-        if (level != null && level.getBlockEntity(controller) instanceof FireboxBlockEntity be)
+        if (level != null && level.isLoaded(controller) && level.getBlockEntity(controller) instanceof FireboxBlockEntity be
+                && be.isController() && !be.isRemoved())
             return be;
         return null;
     }
@@ -261,14 +267,9 @@ public class FireboxBlockEntity extends SmartBlockEntity implements IHaveGoggleI
     }
 
     private void refreshCapability() {
-        //LazyOptional<IFluidHandler> oldCap = fluidCapability;
-        fluidCapability = handlerForCapability();
+        FireboxBlockEntity owner = getControllerBE();
+        fluidCapability = owner == null ? null : owner.localTanks;
         invalidateCapabilities();
-    }
-
-    private IFluidHandler handlerForCapability() {
-        return isController() ? new InputOutputTankWrapper(exhuastTank, tankInventory)
-                : getControllerBE() != null ? getControllerBE().handlerForCapability() : new FluidTank(0);
     }
 
     @Override
@@ -296,7 +297,7 @@ public class FireboxBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         FireboxBlockEntity controllerBE = getControllerBE();
         if (controllerBE == null)
             return false;
-        return containedFluidTooltip(tooltip, isPlayerSneaking, fluidCapability);
+        return containedFluidTooltip(tooltip, isPlayerSneaking, controllerBE.localTanks);
     }
 
     @Override
